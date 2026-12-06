@@ -58,7 +58,7 @@
         </div>
         <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
       </div>
-      <button type="button" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
+      <button type="button" id="loginBtn" onclick="if(window.handleLogin) handleLogin()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
         Sign In
       </button>
     </div>
@@ -79,7 +79,6 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <!-- TOP HEADER USERS BUTTON (ADMIN ONLY) -->
           <button type="button" id="topUsersBtn" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition">
             👥 Users
           </button>
@@ -143,7 +142,7 @@
         </div>
       </div>
 
-      <!-- VISUAL CHARTS SECTION (ISSUED DONUT + DAY-WISE COMBO CHART) -->
+      <!-- VISUAL CHARTS SECTION -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -174,7 +173,7 @@
         <button type="button" data-dtab="export" class="dtab-btn py-2 rounded-lg text-slate-600">📥 Export</button>
       </div>
 
-      <!-- SUB-TAB 1: DIVISION SUMMARY (ADMIN/MIS ONLY) + TECHNICIAN PROGRESS BARS WITH AGING ALERT -->
+      <!-- SUB-TAB 1: DIVISION SUMMARY (ADMIN/MIS ONLY) + TECHNICIAN PROGRESS -->
       <div id="dtab-tech" class="dtab-panel space-y-3.5">
         <div id="divSummaryCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <span class="text-xs font-bold text-blue-900 uppercase block">Division-Wise Summary</span>
@@ -411,7 +410,7 @@
         </div>
       </div>
 
-      <!-- QC PENDENCY DONUT CHART (ONLY IN QC WORKSPACE) -->
+      <!-- QC PENDENCY DONUT CHART -->
       <div id="qcChartCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
         <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
           <span class="text-xs font-bold text-blue-900 uppercase">QC Pendency Breakdown</span>
@@ -630,9 +629,7 @@
       } catch (e) {}
     }
 
-    // ============================================================
-    // AUTHENTICATION & STRICT 4-ROLE WORKSPACE ROUTING
-    // ============================================================
+    // AUTHENTICATION & 4-ROLE ROUTING
     window.handleLogin = async function() {
       const u = $('userInput').value.trim(), p = $('passInput').value.trim();
       const err = $('loginError'), btn = $('loginBtn');
@@ -732,7 +729,6 @@
         wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
         switchWorkspace("issue");
       } else if (role === "Division Incharge") {
-        // Division Incharge gets Dashboard + Issue/Return (Offline QC removed)
         navQc.classList.add('hidden');
         wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
         switchWorkspace("dashboard");
@@ -780,9 +776,7 @@
       if (forced) { $('loginError').innerText = msg || "Session expired."; $('loginError').classList.remove('hidden'); }
     }
 
-    // ============================================================
-    // DATE & AGING CALCULATION HELPERS
-    // ============================================================
+    // DATE & AGING HELPERS
     function parseRecordDateToISO(dtStr) {
       const s = String(dtStr || "").trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -1195,9 +1189,7 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
-    // ============================================================
-    // ADMIN USER & DIVISION ACCESS (ADMIN ACCOUNT COMPLETELY HIDDEN)
-    // ============================================================
+    // ADMIN USER & DIVISION ACCESS (ADMIN ACCOUNT HIDDEN)
     function resetUserForm() {
       $('userFormHeading').innerText = "Add New User or Update Access";
       $('admTargetUser').value = '';
@@ -1301,9 +1293,7 @@
       } catch (e) { alert("Network error."); } finally { btn.disabled = false; btn.innerText = "Save / Update User"; }
     }
 
-    // ============================================================
     // STORE & DIVISION INCHARGE WORKFLOW: ISSUE VS RETURN
-    // ============================================================
     function setTransactionMode(tx) {
       currentTxType = tx;
       if (isDetailsLocked) toggleLockDetails();
@@ -1536,9 +1526,7 @@
       } catch (e) { alert("Network error while syncing."); } finally { btn.disabled = !issuedRecords.length; txt.innerText = "Update Sheet"; }
     }
 
-    // ============================================================
     // OFFLINE QC SCANNER + QC PENDENCY DONUT CHART
-    // ============================================================
     let qcDb = null;
 
     function setQcScanMode(mode) {
@@ -1886,9 +1874,7 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
-    // ============================================================
-    // SHARED UNIFIED CAMERA ENGINE (720P + 160MS FRAME PACING)
-    // ============================================================
+    // SHARED CAMERA ENGINE (720P + 160MS FRAME PACING)
     let activeScannerTarget = null;
     let mediaStream = null, videoTrack = null, torchOn = false, zoomLevel = 1, maxZoom = 1, scanLoopId = null, html5Qr = null, lastCode = "", lastTime = 0;
 
@@ -1976,4 +1962,124 @@
       try {
         readerEl.classList.remove('hidden'); readerEl.innerHTML = "";
         html5Qr = new Html5Qrcode(target === "issue" ? "issueReader" : "qcReader");
-        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox
+        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox: { width: 220, height: 200 } }, onDecode, () => {});
+      } catch (e) { alert("Camera permission error."); stopActiveScanner(); }
+    }
+
+    function stopActiveScanner() {
+      const prev = activeScannerTarget;
+      activeScannerTarget = null; torchOn = false; zoomLevel = 1;
+      if (scanLoopId) cancelAnimationFrame(scanLoopId);
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null; videoTrack = null;
+
+      ["issue", "qc"].forEach(t => {
+        $(t === "issue" ? "issueTorchBtn" : "qcTorchBtn").classList.add('hidden');
+        $(t === "issue" ? "issueZoomBtn" : "qcZoomBtn").classList.add('hidden');
+        const v = $(t === "issue" ? "issueNativeVideo" : "qcNativeVideo");
+        v.srcObject = null; v.classList.add('hidden');
+        $(t === "issue" ? "issueScannerWrapper" : "qcScannerWrapper").classList.add('hidden');
+        $(t === "issue" ? "issueScanBtnText" : "qcScanBtnText").innerText = t === "issue" ? "📷 Scan Box / Meter QR" : "📷 Open QC Scanner";
+      });
+
+      if (html5Qr) {
+        const rId = prev === "qc" ? "qcReader" : "issueReader";
+        html5Qr.stop().catch(() => {}).finally(() => { $(rId).innerHTML = ""; $(rId).classList.add('hidden'); html5Qr = null; });
+      }
+    }
+
+    async function toggleActiveTorch(btnId) {
+      if (!videoTrack) return;
+      try {
+        torchOn = !torchOn;
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        const b = $(btnId);
+        b.innerText = torchOn ? "🔦 On" : "🔦 Flash";
+        b.className = torchOn ? "bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1 rounded-full" : "bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25";
+      } catch (e) {}
+    }
+
+    async function toggleActiveZoom(btnId) {
+      if (!videoTrack || maxZoom <= 1) return;
+      try {
+        zoomLevel = zoomLevel === 1 ? Math.min(2, maxZoom) : 1;
+        await videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
+        $(btnId).innerText = `🔍 ${zoomLevel}x`;
+      } catch (e) {}
+    }
+
+    // EVENT BINDINGS
+    $('loginBtn').addEventListener('click', handleLogin);
+    $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
+    $('logoutBtn').addEventListener('click', () => logoutUser(false));
+    $('topUsersBtn').addEventListener('click', () => switchWorkspace('users'));
+    document.querySelectorAll('.ws-btn').forEach(btn => btn.addEventListener('click', () => switchWorkspace(btn.dataset.ws)));
+
+    $('dashMonthFilter').addEventListener('change', refreshDashboardViews);
+    $('refreshDashBtn').addEventListener('click', () => loadDashboardData(false));
+    document.querySelectorAll('.dtab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.dtab-btn').forEach(b => b.className = b === btn ? "dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm" : "dtab-btn py-2 rounded-lg text-slate-600");
+      document.querySelectorAll('.dtab-panel').forEach(p => p.classList.add('hidden'));
+      $('dtab-' + btn.dataset.dtab).classList.remove('hidden');
+    }));
+    $('techProgressFilter').addEventListener('input', () => renderTechnicianProgress());
+    $('techSortSelect').addEventListener('change', () => renderTechnicianProgress());
+    $('meterSearchBtn').addEventListener('click', searchMeterSerial);
+    $('meterSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchMeterSerial(); });
+    ['expFromDate', 'expToDate', 'expTechFilter', 'expDivFilter', 'expIssuerFilter', 'expStatusFilter'].forEach(id => $(id).addEventListener('change', updateExportPreviewCount));
+    $('resetFiltersBtn').addEventListener('click', () => {
+      ['expFromDate', 'expToDate', 'expTechFilter', 'expDivFilter', 'expIssuerFilter', 'expStatusFilter'].forEach(id => $(id).value = '');
+      updateExportPreviewCount();
+    });
+    $('downloadFilteredCsvBtn').addEventListener('click', downloadFilteredCSV);
+
+    $('admAllDivsCheck').addEventListener('change', e => {
+      const checked = e.target.checked;
+      document.querySelectorAll('.adm-div-cb').forEach(cb => { cb.checked = checked; cb.disabled = checked; });
+    });
+    $('clearUserFormBtn').addEventListener('click', resetUserForm);
+    $('reloadUsersBtn').addEventListener('click', loadAdminUsers);
+    $('saveUserBtn').addEventListener('click', saveUserAccount);
+
+    $('txModeIssueBtn').addEventListener('click', () => setTransactionMode('issue'));
+    $('txModeReturnBtn').addEventListener('click', () => setTransactionMode('return'));
+    $('lockFormBtn').addEventListener('click', toggleLockDetails);
+    $('diNameInput').addEventListener('focus', () => openDropdown('di'));
+    $('diNameInput').addEventListener('input', () => filterDropdown('di'));
+    $('techNameInput').addEventListener('focus', () => openDropdown('tech'));
+    $('techNameInput').addEventListener('input', () => filterDropdown('tech'));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#diNameInput') && !e.target.closest('#diDropdown')) $('diDropdown').classList.add('hidden');
+      if (!e.target.closest('#techNameInput') && !e.target.closest('#techDropdown')) $('techDropdown').classList.add('hidden');
+    });
+    $('issueModeSingleBtn').addEventListener('click', () => setIssueScanMode('single'));
+    $('issueModeContBtn').addEventListener('click', () => setIssueScanMode('continuous'));
+    $('issueScanBtn').addEventListener('click', () => startUnifiedScanner('issue'));
+    $('issueTorchBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveTorch('issueTorchBtn'); });
+    $('issueZoomBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveZoom('issueZoomBtn'); });
+    $('issueManualBtn').addEventListener('click', () => issueMeters($('issueManualInput').value, false));
+    $('issueManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') issueMeters(e.target.value, false); });
+    $('clearIssueLogBtn').addEventListener('click', () => { if (confirm("Clear unsynced list?")) { issuedRecords = []; localStorage.removeItem("issuedMetersLog_V4"); $('issueResultCard').classList.add('hidden'); renderIssuedList(); } });
+    $('syncSheetBtn').addEventListener('click', syncToGoogleSheet);
+
+    $('qcModeSingleBtn').addEventListener('click', () => setQcScanMode('single'));
+    $('qcModeContBtn').addEventListener('click', () => setQcScanMode('continuous'));
+    $('qcScanBtn').addEventListener('click', () => startUnifiedScanner('qc'));
+    $('qcTorchBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveTorch('qcTorchBtn'); });
+    $('qcZoomBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveZoom('qcZoomBtn'); });
+    $('qcSearchBtn').addEventListener('click', () => searchQcRecord($('qcManualInput').value));
+    $('qcManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchQcRecord(e.target.value); });
+    $('clearQcLogBtn').addEventListener('click', () => {
+      if (qcDb && confirm("Clear scanned QC list?")) {
+        const tx = qcDb.transaction("scanned_log", "readwrite");
+        tx.objectStore("scanned_log").clear();
+        tx.oncomplete = () => { updateQcScannedCountUI(); $('qcDupAlert').classList.add('hidden'); };
+      }
+    });
+    $('downloadQcCsvBtn').addEventListener('click', downloadQcScannedCSV);
+
+    populateDivisionDropdown();
+    if (getSession()) enterApp();
+  </script>
+</body>
+</html>
