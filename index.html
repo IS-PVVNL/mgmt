@@ -79,7 +79,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="topUsersBtn" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition">
+          <button type="button" id="topUsersBtn" style="display: none;" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition">
             👥 Users
           </button>
           <button type="button" id="logoutBtn" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">
@@ -89,7 +89,7 @@
       </div>
 
       <!-- ROLE-BASED WORKSPACE SWITCHER -->
-      <div id="workspaceNav" class="max-w-3xl mx-auto mt-2 grid grid-cols-3 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold">
+      <div id="workspaceNav" style="display: none;" class="max-w-3xl mx-auto mt-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold">
         <button type="button" id="navDashboardBtn" data-ws="dashboard" class="ws-btn py-1.5 rounded-lg bg-white text-blue-950 shadow-sm">
           📊 Dashboard
         </button>
@@ -105,7 +105,7 @@
     <!-- ============================================================ -->
     <!-- WORKSPACE 1: MONITORING DASHBOARD (ADMIN / STORE / DIV INC.) -->
     <!-- ============================================================ -->
-    <div id="ws-dashboard" class="ws-panel max-w-3xl mx-auto p-3.5 space-y-3.5">
+    <div id="ws-dashboard" style="display: none;" class="ws-panel max-w-3xl mx-auto p-3.5 space-y-3.5">
 
       <!-- Month Filter & Refresh Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -175,7 +175,7 @@
 
       <!-- SUB-TAB 1: DIVISION SUMMARY (ADMIN/MIS ONLY) + TECHNICIAN PROGRESS -->
       <div id="dtab-tech" class="dtab-panel space-y-3.5">
-        <div id="divSummaryCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+        <div id="divSummaryCard" style="display: none;" class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <span class="text-xs font-bold text-blue-900 uppercase block">Division-Wise Summary</span>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-[11px]">
@@ -276,7 +276,7 @@
     <!-- ============================================================ -->
     <!-- WORKSPACE 2: ISSUE TO TECHNICIAN / RETURN TO WAREHOUSE       -->
     <!-- ============================================================ -->
-    <main id="ws-issue" class="ws-panel hidden max-w-md mx-auto p-3.5 space-y-3.5">
+    <main id="ws-issue" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2">
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
@@ -390,7 +390,7 @@
     <!-- ============================================================ -->
     <!-- WORKSPACE 3: OFFLINE QC SCANNER + QC PENDENCY DONUT CHART     -->
     <!-- ============================================================ -->
-    <section id="ws-qc" class="ws-panel hidden max-w-md mx-auto p-3.5 space-y-3.5">
+    <section id="ws-qc" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
       <div id="qcStatusContainer" class="bg-slate-200/70 border border-slate-300 text-slate-700 text-xs px-3 py-2.5 rounded-xl space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span id="qcStatusText" class="font-semibold">⏳ Checking offline QC records...</span>
@@ -512,7 +512,7 @@
     <!-- ============================================================ -->
     <!-- WORKSPACE 4: ADMIN USER & DIVISION ACCESS (ADMIN ONLY)       -->
     <!-- ============================================================ -->
-    <section id="ws-users" class="ws-panel hidden max-w-2xl mx-auto p-3.5 space-y-3.5">
+    <section id="ws-users" style="display: none;" class="ws-panel max-w-2xl mx-auto p-3.5 space-y-3.5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <span class="text-xs font-bold text-blue-900 uppercase">👥 Role & Division Access Control</span>
@@ -596,8 +596,9 @@
     function isDivisionAllowed(divName) {
       const sess = getSession();
       if (!sess) return false;
+      const role = String(sess.role || "").trim().toLowerCase();
       const allowed = sess.allowedDivisions || ["ALL"];
-      if (sess.role === "Admin" || sess.role === "MIS" || allowed.includes("ALL")) return true;
+      if (role === "admin" || role === "mis" || allowed.includes("ALL")) return true;
       const target = String(divName || "").trim().toUpperCase();
       return allowed.some(item => {
         const token = String(item || "").trim().toUpperCase();
@@ -629,7 +630,7 @@
       } catch (e) {}
     }
 
-    // AUTHENTICATION & 4-ROLE ROUTING
+    // AUTHENTICATION & STRICT 4-ROLE WORKSPACE ROUTING
     window.handleLogin = async function() {
       const u = $('userInput').value.trim(), p = $('passInput').value.trim();
       const err = $('loginError'), btn = $('loginBtn');
@@ -659,8 +660,11 @@
     function switchWorkspace(ws) {
       const sess = getSession();
       if (!sess) return;
-      if (ws === "users" && sess.role !== "Admin") return;
-      if (ws === "qc" && sess.role !== "Admin" && sess.role !== "QC Operator") return;
+      const role = String(sess.role || "").trim().toLowerCase();
+
+      if (ws === "users" && role !== "admin") return;
+      if (ws === "qc" && role !== "admin" && role !== "qc operator") return;
+      if (ws === "issue" && role !== "admin" && role !== "store incharge" && role !== "division incharge") return;
 
       stopActiveScanner();
       document.querySelectorAll('.ws-btn').forEach(btn => {
@@ -670,14 +674,21 @@
           : "ws-btn py-1.5 rounded-lg text-blue-100";
       });
 
-      if ($('topUsersBtn')) {
-        $('topUsersBtn').className = ws === "users"
-          ? "bg-white text-blue-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition"
-          : "bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition";
+      const topUsersBtn = $('topUsersBtn');
+      if (topUsersBtn) {
+        if (role === "admin") {
+          topUsersBtn.style.display = "inline-block";
+          topUsersBtn.className = ws === "users"
+            ? "bg-white text-blue-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition"
+            : "bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition";
+        } else {
+          topUsersBtn.style.display = "none";
+        }
       }
 
-      document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
-      $('ws-' + ws).classList.remove('hidden');
+      document.querySelectorAll('.ws-panel').forEach(p => { p.style.display = 'none'; });
+      const targetPanel = $('ws-' + ws);
+      if (targetPanel) targetPanel.style.display = 'block';
 
       if (ws === "dashboard") {
         loadDashboardData();
@@ -685,19 +696,20 @@
         initQcDB();
       } else if (ws === "issue") {
         loadDashboardData(true);
-      } else if (ws === "users" && sess.role === "Admin") {
+      } else if (ws === "users" && role === "admin") {
         resetUserForm();
         loadAdminUsers();
       }
     }
 
     function configureRoleUI(sess) {
-      const role = sess.role;
+      const roleRaw = String(sess.role || "").trim();
+      const role = roleRaw.toLowerCase();
       $('activeUserLabel').innerText = sess.username;
-      $('activeRoleBadge').innerText = role;
+      $('activeRoleBadge').innerText = roleRaw;
 
       const allowed = sess.allowedDivisions || ["ALL"];
-      $('dashDivScopeBadge').innerText = (role === "Admin" || role === "MIS" || allowed.includes("ALL"))
+      $('dashDivScopeBadge').innerText = (role === "admin" || role === "mis" || allowed.includes("ALL"))
         ? "All Divisions"
         : `${allowed.length} Division${allowed.length > 1 ? 's' : ''}`;
 
@@ -708,32 +720,38 @@
       const navQc = $('navQcBtn');
       const divSummaryCard = $('divSummaryCard');
 
-      topUsersBtn.classList.add('hidden');
-      divSummaryCard.classList.add('hidden');
-      wsNav.classList.remove('hidden');
-      navDash.classList.remove('hidden');
-      navIssue.classList.remove('hidden');
-      navQc.classList.remove('hidden');
+      topUsersBtn.style.display = "none";
+      divSummaryCard.style.display = "none";
+      wsNav.style.display = "none";
+      navDash.style.display = "none";
+      navIssue.style.display = "none";
+      navQc.style.display = "none";
 
-      if (role === "Admin") {
-        topUsersBtn.classList.remove('hidden');
-        divSummaryCard.classList.remove('hidden');
-        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-3 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
+      if (role === "admin") {
+        topUsersBtn.style.display = "inline-block";
+        divSummaryCard.style.display = "block";
+        wsNav.style.display = "grid";
+        wsNav.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
+        navDash.style.display = "block";
+        navIssue.style.display = "block";
+        navQc.style.display = "block";
         switchWorkspace("dashboard");
-      } else if (role === "MIS") {
-        divSummaryCard.classList.remove('hidden');
-        wsNav.classList.add('hidden');
+      } else if (role === "mis") {
+        divSummaryCard.style.display = "block";
         switchWorkspace("dashboard");
-      } else if (role === "Store Incharge") {
-        navQc.classList.add('hidden');
-        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
+      } else if (role === "store incharge") {
+        wsNav.style.display = "grid";
+        wsNav.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        navDash.style.display = "block";
+        navIssue.style.display = "block";
         switchWorkspace("issue");
-      } else if (role === "Division Incharge") {
-        navQc.classList.add('hidden');
-        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
+      } else if (role === "division incharge") {
+        wsNav.style.display = "grid";
+        wsNav.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        navDash.style.display = "block";
+        navIssue.style.display = "block";
         switchWorkspace("dashboard");
-      } else if (role === "QC Operator") {
-        wsNav.classList.add('hidden');
+      } else if (role === "qc operator") {
         switchWorkspace("qc");
       }
     }
@@ -1218,12 +1236,13 @@
 
     async function loadAdminUsers() {
       const sess = getSession(), box = $('adminUsersList');
-      if (!sess || sess.role !== "Admin") return;
+      const role = String(sess?.role || "").trim().toLowerCase();
+      if (!sess || role !== "admin") return;
       box.innerHTML = `<p class="text-slate-400 py-3 text-center">Loading users...</p>`;
       try {
         const res = await apiCall({ action: "getUsers", adminUser: sess.username, adminPass: sess.password });
         if (!res.ok) { box.innerHTML = `<p class="text-red-600 py-2 text-center">${escapeHtml(res.error)}</p>`; return; }
-        const visibleUsers = (res.users || []).filter(u => u.role !== "Admin");
+        const visibleUsers = (res.users || []).filter(u => String(u.role || "").trim().toLowerCase() !== "admin");
         if (!visibleUsers.length) {
           box.innerHTML = `<p class="text-slate-400 py-3 text-center">No staff users found. Add one above.</p>`;
           return;
@@ -1259,7 +1278,8 @@
 
     async function saveUserAccount() {
       const sess = getSession(), btn = $('saveUserBtn');
-      if (!sess || sess.role !== "Admin") return;
+      const role = String(sess?.role || "").trim().toLowerCase();
+      if (!sess || role !== "admin") return;
 
       const targetUsername = $('admTargetUser').value.trim();
       const targetPassword = $('admTargetPass').value.trim();
