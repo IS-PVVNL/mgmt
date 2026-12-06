@@ -78,9 +78,15 @@
             </span>
           </div>
         </div>
-        <button type="button" id="logoutBtn" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold shrink-0">
-          Logout
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- TOP HEADER USERS BUTTON (ADMIN ONLY) -->
+          <button type="button" id="topUsersBtn" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition">
+            👥 Users
+          </button>
+          <button type="button" id="logoutBtn" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">
+            Logout
+          </button>
+        </div>
       </div>
 
       <!-- ROLE-BASED WORKSPACE SWITCHER -->
@@ -118,7 +124,7 @@
         </div>
       </div>
 
-      <!-- 3 KPI SUMMARY CARDS (Month-Wise / All-Time) -->
+      <!-- 3 KPI SUMMARY CARDS -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
           <span class="text-[10px] font-bold text-slate-400 uppercase block">Total Issued</span>
@@ -137,16 +143,12 @@
         </div>
       </div>
 
-      <!-- VISUAL CHARTS SECTION (DONUT + DAY-WISE COMBO CHART) -->
+      <!-- VISUAL CHARTS SECTION (ISSUED DONUT + DAY-WISE COMBO CHART) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <!-- Chart 1: Donut Chart -->
         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <span class="text-xs font-bold text-blue-900 uppercase">Status Breakdown</span>
-            <select id="donutSourceSelect" class="text-[11px] font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50">
-              <option value="issue">Issued vs Installed</option>
-              <option value="qc">Discom QC CSV Status</option>
-            </select>
+            <span class="text-xs font-bold text-blue-900 uppercase">Issued vs Installed Status</span>
+            <span class="text-[10px] font-semibold text-slate-400">Live Sheet</span>
           </div>
           <div class="relative h-52 flex items-center justify-center">
             <canvas id="statusDonutChart"></canvas>
@@ -154,7 +156,6 @@
           <div id="donutLegendBox" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-semibold pt-1"></div>
         </div>
 
-        <!-- Chart 2: Day-Wise Progress Combo Chart -->
         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <div class="bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center justify-between">
             <span>Day wise Issued Material</span>
@@ -167,25 +168,45 @@
       </div>
 
       <!-- DASHBOARD SUB-TABS -->
-      <div id="dashSubTabsBar" class="grid grid-cols-4 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1">
+      <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1">
         <button type="button" data-dtab="tech" class="dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm">👷 Technicians</button>
         <button type="button" data-dtab="search" class="dtab-btn py-2 rounded-lg text-slate-600">🔍 Meter Search</button>
         <button type="button" data-dtab="export" class="dtab-btn py-2 rounded-lg text-slate-600">📥 Export</button>
-        <button type="button" id="usersTabBtn" data-dtab="users" class="dtab-btn py-2 rounded-lg text-slate-600">👥 Users</button>
       </div>
 
-      <!-- SUB-TAB 1: TECHNICIAN PROGRESS BARS -->
-      <div id="dtab-tech" class="dtab-panel bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-          <span class="text-xs font-bold text-blue-900 uppercase">Technician-Wise Stock Flow</span>
-          <select id="techSortSelect" class="text-[11px] font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50">
-            <option value="pending">Sort: Highest Not Installed</option>
-            <option value="issued">Sort: Highest Issued</option>
-            <option value="rate">Sort: Highest Install %</option>
-          </select>
+      <!-- SUB-TAB 1: DIVISION SUMMARY (ADMIN/MIS ONLY) + TECHNICIAN PROGRESS BARS WITH AGING ALERT -->
+      <div id="dtab-tech" class="dtab-panel space-y-3.5">
+        <div id="divSummaryCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+          <span class="text-xs font-bold text-blue-900 uppercase block">Division-Wise Summary</span>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-1.5 pr-2">Division</th>
+                  <th class="py-1.5 px-2 text-right">Issued</th>
+                  <th class="py-1.5 px-2 text-right text-emerald-700">Installed</th>
+                  <th class="py-1.5 px-2 text-right text-red-600">Pending</th>
+                  <th class="py-1.5 pl-2 text-right">%</th>
+                </tr>
+              </thead>
+              <tbody id="divSummaryTbody" class="divide-y divide-slate-100 font-semibold"></tbody>
+            </table>
+          </div>
         </div>
-        <input type="text" id="techProgressFilter" placeholder="Filter by Technician or Division..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
-        <div id="techProgressList" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-0.5"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <span class="text-xs font-bold text-blue-900 uppercase">Technician-Wise Stock Flow</span>
+            <select id="techSortSelect" class="text-[11px] font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50">
+              <option value="pending">Sort: Highest Not Installed</option>
+              <option value="aging">Sort: Most 7+ Days Pending</option>
+              <option value="issued">Sort: Highest Issued</option>
+              <option value="rate">Sort: Highest Install %</option>
+            </select>
+          </div>
+          <input type="text" id="techProgressFilter" placeholder="Filter by Technician or Division..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+          <div id="techProgressList" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-0.5"></div>
+        </div>
       </div>
 
       <!-- SUB-TAB 2: METER SERIAL SEARCH -->
@@ -251,53 +272,6 @@
           </button>
         </div>
       </div>
-
-      <!-- SUB-TAB 4: ADMIN USER & DIVISION ACCESS MANAGEMENT -->
-      <div id="dtab-users" class="dtab-panel hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span class="text-xs font-bold text-blue-900 uppercase">👥 Role & Division Access Control</span>
-          <button type="button" id="reloadUsersBtn" class="text-[11px] font-semibold text-blue-700">Reload</button>
-        </div>
-
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
-          <p class="font-bold text-slate-700">Add / Update User & Tick Allowed Divisions</p>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="admTargetUser" placeholder="Username" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
-            <input type="password" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold">
-              <option value="Store Incharge">Store Incharge</option>
-              <option value="Division Incharge">Division Incharge</option>
-              <option value="QC Operator">QC Operator</option>
-              <option value="Admin">Admin (Single Master)</option>
-            </select>
-            <select id="admTargetStatus" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold">
-              <option value="Active">Active</option>
-              <option value="Blocked">Blocked</option>
-            </select>
-          </div>
-
-          <div id="divAssignWrapper" class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-slate-600">Allowed Divisions (Tick 1 or more):</span>
-              <label class="flex items-center gap-1 text-[11px] font-bold text-blue-900 cursor-pointer">
-                <input type="checkbox" id="admAllDivsCheck" checked> All Divisions
-              </label>
-            </div>
-            <div id="admDivCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-white border border-slate-200 rounded-lg p-2"></div>
-          </div>
-
-          <button type="button" id="saveUserBtn" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-sm">
-            Save / Update User
-          </button>
-        </div>
-
-        <div class="space-y-1.5">
-          <span class="text-[11px] font-bold text-slate-500 uppercase">Current Users (Tap to Edit)</span>
-          <div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-3"></div>
-        </div>
-      </div>
     </div>
 
     <!-- ============================================================ -->
@@ -305,7 +279,6 @@
     <!-- ============================================================ -->
     <main id="ws-issue" class="ws-panel hidden max-w-md mx-auto p-3.5 space-y-3.5">
 
-      <!-- TRANSACTION MODE TOGGLE (ISSUE VS RETURN) -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2">
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
           <button type="button" id="txModeIssueBtn" class="py-2 rounded-lg bg-blue-900 text-white shadow-sm transition">
@@ -317,7 +290,6 @@
         </div>
       </div>
 
-      <!-- 1. ISSUE / RETURN DETAILS -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <span id="formSectionTitle" class="text-xs font-bold uppercase tracking-wider text-blue-900">1. Issue Details</span>
@@ -355,7 +327,6 @@
         </div>
       </div>
 
-      <!-- 2. SCANNER -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-3">
         <div id="issueScannerWrapper" class="scanner-box hidden">
           <video id="issueNativeVideo" class="hidden" playsinline muted></video>
@@ -389,7 +360,6 @@
         </div>
       </div>
 
-      <!-- 3. RESULT CARD -->
       <div id="issueResultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2">
         <div id="issueDupAlert" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2 rounded-lg text-center"></div>
         <div id="issueSuccessBanner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg text-center"></div>
@@ -401,7 +371,6 @@
         <div class="text-xs"><span class="text-[11px] text-slate-500 block">Division</span><span id="issueResDiv" class="font-bold"></span></div>
       </div>
 
-      <!-- 4. SYNC QUEUE -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-xs">
@@ -420,7 +389,7 @@
     </main>
 
     <!-- ============================================================ -->
-    <!-- WORKSPACE 3: OFFLINE QC SCANNER (ADMIN / QC / DIV INCHARGE)   -->
+    <!-- WORKSPACE 3: OFFLINE QC SCANNER + QC PENDENCY DONUT CHART     -->
     <!-- ============================================================ -->
     <section id="ws-qc" class="ws-panel hidden max-w-md mx-auto p-3.5 space-y-3.5">
       <div id="qcStatusContainer" class="bg-slate-200/70 border border-slate-300 text-slate-700 text-xs px-3 py-2.5 rounded-xl space-y-2">
@@ -440,6 +409,18 @@
             <span id="qcProgressCount">Processing records...</span>
           </div>
         </div>
+      </div>
+
+      <!-- QC PENDENCY DONUT CHART (ONLY IN QC WORKSPACE) -->
+      <div id="qcChartCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <span class="text-xs font-bold text-blue-900 uppercase">QC Pendency Breakdown</span>
+          <span id="qcTotalCsvBadge" class="text-[10px] font-bold bg-blue-50 text-blue-900 px-2 py-0.5 rounded">0 Records</span>
+        </div>
+        <div class="relative h-48 flex items-center justify-center">
+          <canvas id="qcPendencyDonutChart"></canvas>
+        </div>
+        <div id="qcDonutLegendBox" class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold pt-1"></div>
       </div>
 
       <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
@@ -525,9 +506,63 @@
       </div>
 
       <div id="qcNotFoundCard" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 text-center text-xs text-red-700 font-semibold">
-        No record found in uploaded Discom CSV (or outside your allowed divisions)!
+        No record found in uploaded Discom CSV!
       </div>
     </section>
+
+    <!-- ============================================================ -->
+    <!-- WORKSPACE 4: ADMIN USER & DIVISION ACCESS (ADMIN ONLY)       -->
+    <!-- ============================================================ -->
+    <section id="ws-users" class="ws-panel hidden max-w-2xl mx-auto p-3.5 space-y-3.5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="text-xs font-bold text-blue-900 uppercase">👥 Role & Division Access Control</span>
+          <button type="button" id="reloadUsersBtn" class="text-[11px] font-semibold text-blue-700 hover:underline">🔄 Reload</button>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <p id="userFormHeading" class="font-bold text-slate-700">Add New User or Update Access</p>
+            <button type="button" id="clearUserFormBtn" class="text-[11px] text-blue-700 font-semibold">+ New User</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="admTargetUser" placeholder="Username" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <input type="password" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold">
+              <option value="Store Incharge">Store Incharge</option>
+              <option value="Division Incharge">Division Incharge</option>
+              <option value="QC Operator">QC Operator</option>
+            </select>
+            <select id="admTargetStatus" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold">
+              <option value="Active">Active</option>
+              <option value="Blocked">Blocked</option>
+            </select>
+          </div>
+
+          <div id="divAssignWrapper" class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-600">Allowed Divisions (Tick 1 or more):</span>
+              <label class="flex items-center gap-1 text-[11px] font-bold text-blue-900 cursor-pointer">
+                <input type="checkbox" id="admAllDivsCheck" checked> All Divisions
+              </label>
+            </div>
+            <div id="admDivCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-white border border-slate-200 rounded-lg p-2"></div>
+          </div>
+
+          <button type="button" id="saveUserBtn" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-sm">
+            Save / Update User
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-bold text-slate-500 uppercase">Current Users (Tap to Edit)</span>
+          <div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-3"></div>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <script>
@@ -535,7 +570,7 @@
     if (window.ChartDataLabels) Chart.register(ChartDataLabels);
 
     let audioCtx = null;
-    let currentTxType = "issue"; // "issue" | "return"
+    let currentTxType = "issue";
     let issueScanMode = localStorage.getItem("issueScanMode") || "continuous";
     let qcScanMode = localStorage.getItem("qcScanMode") || "single";
     let isDetailsLocked = false;
@@ -546,6 +581,7 @@
     let adminSheetRecords = [];
     let donutChartInst = null;
     let comboChartInst = null;
+    let qcDonutChartInst = null;
 
     localStorage.removeItem("meterAppSession");
     const $ = id => document.getElementById(id);
@@ -562,7 +598,7 @@
       const sess = getSession();
       if (!sess) return false;
       const allowed = sess.allowedDivisions || ["ALL"];
-      if (sess.role === "Admin" || allowed.includes("ALL")) return true;
+      if (sess.role === "Admin" || sess.role === "MIS" || allowed.includes("ALL")) return true;
       const target = String(divName || "").trim().toUpperCase();
       return allowed.some(item => {
         const token = String(item || "").trim().toUpperCase();
@@ -595,7 +631,7 @@
     }
 
     // ============================================================
-    // AUTHENTICATION & 4-ROLE WORKSPACE ROUTING
+    // AUTHENTICATION & STRICT 4-ROLE WORKSPACE ROUTING
     // ============================================================
     window.handleLogin = async function() {
       const u = $('userInput').value.trim(), p = $('passInput').value.trim();
@@ -624,6 +660,11 @@
     };
 
     function switchWorkspace(ws) {
+      const sess = getSession();
+      if (!sess) return;
+      if (ws === "users" && sess.role !== "Admin") return;
+      if (ws === "qc" && sess.role !== "Admin" && sess.role !== "QC Operator") return;
+
       stopActiveScanner();
       document.querySelectorAll('.ws-btn').forEach(btn => {
         const active = btn.dataset.ws === ws;
@@ -631,6 +672,13 @@
           ? "ws-btn py-1.5 rounded-lg bg-white text-blue-950 shadow-sm"
           : "ws-btn py-1.5 rounded-lg text-blue-100";
       });
+
+      if ($('topUsersBtn')) {
+        $('topUsersBtn').className = ws === "users"
+          ? "bg-white text-blue-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition"
+          : "bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm transition";
+      }
+
       document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
       $('ws-' + ws).classList.remove('hidden');
 
@@ -639,7 +687,10 @@
       } else if (ws === "qc") {
         initQcDB();
       } else if (ws === "issue") {
-        loadDashboardData(true); // silent preload for instant local duplicate/return validation
+        loadDashboardData(true);
+      } else if (ws === "users" && sess.role === "Admin") {
+        resetUserForm();
+        loadAdminUsers();
       }
     }
 
@@ -649,44 +700,45 @@
       $('activeRoleBadge').innerText = role;
 
       const allowed = sess.allowedDivisions || ["ALL"];
-      $('dashDivScopeBadge').innerText = (role === "Admin" || allowed.includes("ALL"))
+      $('dashDivScopeBadge').innerText = (role === "Admin" || role === "MIS" || allowed.includes("ALL"))
         ? "All Divisions"
         : `${allowed.length} Division${allowed.length > 1 ? 's' : ''}`;
 
+      const topUsersBtn = $('topUsersBtn');
+      const wsNav = $('workspaceNav');
       const navDash = $('navDashboardBtn');
       const navIssue = $('navIssueBtn');
       const navQc = $('navQcBtn');
-      const usersTab = $('usersTabBtn');
-      const subTabsBar = $('dashSubTabsBar');
+      const divSummaryCard = $('divSummaryCard');
 
+      topUsersBtn.classList.add('hidden');
+      divSummaryCard.classList.add('hidden');
+      wsNav.classList.remove('hidden');
       navDash.classList.remove('hidden');
       navIssue.classList.remove('hidden');
       navQc.classList.remove('hidden');
-      usersTab.classList.remove('hidden');
 
       if (role === "Admin") {
-        $('workspaceNav').className = "max-w-3xl mx-auto mt-2 grid grid-cols-3 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
-        subTabsBar.className = "grid grid-cols-4 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1";
+        topUsersBtn.classList.remove('hidden');
+        divSummaryCard.classList.remove('hidden');
+        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-3 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
         switchWorkspace("dashboard");
-        loadAdminUsers();
+      } else if (role === "MIS") {
+        divSummaryCard.classList.remove('hidden');
+        wsNav.classList.add('hidden');
+        switchWorkspace("dashboard");
       } else if (role === "Store Incharge") {
         navQc.classList.add('hidden');
-        usersTab.classList.add('hidden');
-        $('workspaceNav').className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
-        subTabsBar.className = "grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1";
+        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
         switchWorkspace("issue");
-      } else if (role === "QC Operator") {
-        navDash.classList.add('hidden');
-        navIssue.classList.add('hidden');
-        $('workspaceNav').className = "max-w-3xl mx-auto mt-2 grid grid-cols-1 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
-        switchWorkspace("qc");
       } else if (role === "Division Incharge") {
-        navIssue.classList.add('hidden');
-        usersTab.classList.add('hidden');
-        $('workspaceNav').className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
-        subTabsBar.className = "grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1";
+        // Division Incharge gets Dashboard + Issue/Return (Offline QC removed)
+        navQc.classList.add('hidden');
+        wsNav.className = "max-w-3xl mx-auto mt-2 grid grid-cols-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold";
         switchWorkspace("dashboard");
-        initQcDB();
+      } else if (role === "QC Operator") {
+        wsNav.classList.add('hidden');
+        switchWorkspace("qc");
       }
     }
 
@@ -729,7 +781,7 @@
     }
 
     // ============================================================
-    // DASHBOARD: MONTH-WISE METRICS, DONUT & DAY-WISE COMBO CHART
+    // DATE & AGING CALCULATION HELPERS
     // ============================================================
     function parseRecordDateToISO(dtStr) {
       const s = String(dtStr || "").trim();
@@ -740,6 +792,15 @@
         return `${year}-${m[2]}-${m[1]}`;
       }
       return "";
+    }
+
+    function getPendingDays(dtStr) {
+      const iso = parseRecordDateToISO(dtStr);
+      if (!iso) return 0;
+      const issuedMs = new Date(iso + "T00:00:00").getTime();
+      if (isNaN(issuedMs)) return 0;
+      const diff = Math.floor((Date.now() - issuedMs) / 86400000);
+      return diff > 0 ? diff : 0;
     }
 
     function getMonthKeyFromISO(iso) {
@@ -806,30 +867,53 @@
 
       renderStatusDonutChart(recs);
       renderDayWiseComboChart(activeIssued);
+      renderDivisionSummaryTable(activeIssued);
       renderTechnicianProgress(activeIssued);
       updateExportPreviewCount();
     }
 
-    async function renderStatusDonutChart(recs) {
-      const mode = $('donutSourceSelect').value;
+    function renderDivisionSummaryTable(recs) {
+      const tbody = $('divSummaryTbody');
+      if (!tbody) return;
+      const map = new Map();
+      recs.forEach(r => {
+        const d = r.division || "Unassigned";
+        if (!map.has(d)) map.set(d, { div: d, issued: 0, installed: 0 });
+        const item = map.get(d);
+        item.issued++;
+        if (r.status === "Installed") item.installed++;
+      });
+
+      const list = Array.from(map.values()).sort((a, b) => b.issued - a.issued);
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-3 text-center text-slate-400">No division records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(row => {
+        const pending = row.issued - row.installed;
+        const pct = row.issued > 0 ? Math.round((row.installed / row.issued) * 100) : 0;
+        return `
+          <tr>
+            <td class="py-1.5 pr-2 text-slate-800">${escapeHtml(row.div)}</td>
+            <td class="py-1.5 px-2 text-right font-mono">${row.issued}</td>
+            <td class="py-1.5 px-2 text-right font-mono text-emerald-700">${row.installed}</td>
+            <td class="py-1.5 px-2 text-right font-mono text-red-600">${pending}</td>
+            <td class="py-1.5 pl-2 text-right font-mono text-blue-900">${pct}%</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderStatusDonutChart(recs) {
       const ctx = $('statusDonutChart').getContext('2d');
       const legendBox = $('donutLegendBox');
 
-      let labels = [], values = [], colors = [];
-
-      if (mode === "qc") {
-        const qcCounts = await getQcStatusBreakdown();
-        labels = ["Approved", "Pending@Discom", "Pending@Intellismart", "Pending@QC Contractor"];
-        values = [qcCounts.approved, qcCounts.discom, qcCounts.intellismart, qcCounts.contractor];
-        colors = ["#52c41a", "#e63900", "#0050ef", "#c4df00"];
-      } else {
-        const installed = recs.filter(r => r.status === "Installed").length;
-        const notInstalled = recs.filter(r => r.status === "Not Installed").length;
-        const returned = recs.filter(r => r.status === "Returned to Warehouse").length;
-        labels = ["Installed", "Not Installed", "Returned"];
-        values = [installed, notInstalled, returned];
-        colors = ["#52c41a", "#e63900", "#0050ef"];
-      }
+      const installed = recs.filter(r => r.status === "Installed").length;
+      const notInstalled = recs.filter(r => r.status === "Not Installed").length;
+      const returned = recs.filter(r => r.status === "Returned to Warehouse").length;
+      const labels = ["Installed", "Not Installed", "Returned"];
+      const values = [installed, notInstalled, returned];
+      const colors = ["#52c41a", "#e63900", "#0050ef"];
 
       if (donutChartInst) donutChartInst.destroy();
       donutChartInst = new Chart(ctx, {
@@ -964,11 +1048,19 @@
       const map = new Map();
       recs.forEach(r => {
         const tech = r.technician || "Unknown Technician";
-        if (!map.has(tech)) map.set(tech, { technician: tech, divisions: new Set(), issued: 0, installed: 0 });
+        if (!map.has(tech)) map.set(tech, { technician: tech, divisions: new Set(), issued: 0, installed: 0, aging7Plus: 0, maxAge: 0 });
         const entry = map.get(tech);
         if (r.division) entry.divisions.add(r.division);
         entry.issued++;
-        if (r.status === "Installed") entry.installed++;
+        if (r.status === "Installed") {
+          entry.installed++;
+        } else if (r.status === "Not Installed") {
+          const age = getPendingDays(r.date);
+          if (age >= 7) {
+            entry.aging7Plus++;
+            if (age > entry.maxAge) entry.maxAge = age;
+          }
+        }
       });
 
       let list = Array.from(map.values()).map(item => ({
@@ -981,6 +1073,7 @@
       if (query) list = list.filter(i => i.technician.toUpperCase().includes(query) || i.divLabel.toUpperCase().includes(query));
 
       list.sort((a, b) => {
+        if (sortBy === "aging") return b.aging7Plus - a.aging7Plus || b.pending - a.pending;
         if (sortBy === "issued") return b.issued - a.issued;
         if (sortBy === "rate") return b.rate - a.rate || b.issued - a.issued;
         return b.pending - a.pending || b.issued - a.issued;
@@ -993,12 +1086,16 @@
 
       box.innerHTML = list.map(t => {
         const barColor = t.rate >= 80 ? "bg-emerald-500" : (t.rate >= 40 ? "bg-blue-600" : "bg-amber-500");
+        const agingBadge = t.aging7Plus > 0
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700 border border-red-200">⚠️ ${t.aging7Plus} Pending 7d+ (Max ${t.maxAge}d)</span>`
+          : '';
         return `
           <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(t.technician)}</div>
                 <div class="text-[10px] text-slate-500 truncate">${escapeHtml(t.divLabel || "No Division")}</div>
+                ${agingBadge ? `<div class="mt-1">${agingBadge}</div>` : ''}
               </div>
               <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-blue-900 shrink-0">${t.rate}% Installed</span>
             </div>
@@ -1026,8 +1123,9 @@
       box.innerHTML = matches.slice(0, 25).map(m => {
         const isInst = m.status === "Installed";
         const isRet = m.status === "Returned to Warehouse";
+        const age = (!isInst && !isRet) ? getPendingDays(m.date) : 0;
         const badgeClass = isInst ? 'bg-emerald-100 text-emerald-800' : (isRet ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800');
-        const badgeIcon = isInst ? '✅ Installed' : (isRet ? '📥 Returned to Warehouse' : '⏳ Not Installed');
+        const badgeIcon = isInst ? '✅ Installed' : (isRet ? '📥 Returned to Warehouse' : `⏳ Not Installed${age >= 7 ? ` (${age}d pending)` : ''}`);
         return `
           <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
@@ -1098,8 +1196,18 @@
     }
 
     // ============================================================
-    // ADMIN USER & DIVISION ASSIGNMENT MANAGEMENT
+    // ADMIN USER & DIVISION ACCESS (ADMIN ACCOUNT COMPLETELY HIDDEN)
     // ============================================================
+    function resetUserForm() {
+      $('userFormHeading').innerText = "Add New User or Update Access";
+      $('admTargetUser').value = '';
+      $('admTargetPass').value = '';
+      $('admTargetPass').placeholder = 'New Password';
+      $('admTargetRole').value = 'Store Incharge';
+      $('admTargetStatus').value = 'Active';
+      renderDivisionCheckboxes(["ALL"]);
+    }
+
     function renderDivisionCheckboxes(selectedArr = ["ALL"]) {
       const allCheck = $('admAllDivsCheck');
       const box = $('admDivCheckboxes');
@@ -1119,18 +1227,25 @@
     async function loadAdminUsers() {
       const sess = getSession(), box = $('adminUsersList');
       if (!sess || sess.role !== "Admin") return;
-      renderDivisionCheckboxes(["ALL"]);
       box.innerHTML = `<p class="text-slate-400 py-3 text-center">Loading users...</p>`;
       try {
         const res = await apiCall({ action: "getUsers", adminUser: sess.username, adminPass: sess.password });
         if (!res.ok) { box.innerHTML = `<p class="text-red-600 py-2 text-center">${escapeHtml(res.error)}</p>`; return; }
-        box.innerHTML = res.users.map(u => {
+        const visibleUsers = (res.users || []).filter(u => u.role !== "Admin");
+        if (!visibleUsers.length) {
+          box.innerHTML = `<p class="text-slate-400 py-3 text-center">No staff users found. Add one above.</p>`;
+          return;
+        }
+        box.innerHTML = visibleUsers.map(u => {
           const divs = u.allowedDivisions || ["ALL"];
           const divText = divs.includes("ALL") ? "All Divisions" : divs.join(", ");
           return `
             <div data-u="${escapeHtml(u.username)}" data-r="${escapeHtml(u.role)}" data-s="${escapeHtml(u.status)}" data-d="${escapeHtml(divs.join('|'))}" class="user-row py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50">
               <div class="min-w-0">
-                <div><span class="font-bold">${escapeHtml(u.username)}</span> <span class="text-[10px] font-semibold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded">${escapeHtml(u.role)}</span></div>
+                <div>
+                  <span class="font-bold">${escapeHtml(u.username)}</span>
+                  <span class="text-[10px] font-semibold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded">${escapeHtml(u.role)}</span>
+                </div>
                 <div class="text-[10px] text-slate-500 truncate mt-0.5">Divisions: ${escapeHtml(divText)}</div>
               </div>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${escapeHtml(u.status)}</span>
@@ -1138,6 +1253,7 @@
         }).join('');
 
         box.querySelectorAll('.user-row').forEach(el => el.addEventListener('click', () => {
+          $('userFormHeading').innerText = "Edit User & Division Access";
           $('admTargetUser').value = el.dataset.u;
           $('admTargetPass').value = '';
           $('admTargetPass').placeholder = 'Leave blank to keep same';
@@ -1151,6 +1267,8 @@
 
     async function saveUserAccount() {
       const sess = getSession(), btn = $('saveUserBtn');
+      if (!sess || sess.role !== "Admin") return;
+
       const targetUsername = $('admTargetUser').value.trim();
       const targetPassword = $('admTargetPass').value.trim();
       const targetRole = $('admTargetRole').value;
@@ -1158,7 +1276,7 @@
       if (!targetUsername) { alert("Enter Username."); return; }
 
       let allowedDivisions = ["ALL"];
-      if (!$('admAllDivsCheck').checked && targetRole !== "Admin") {
+      if (!$('admAllDivsCheck').checked) {
         allowedDivisions = Array.from(document.querySelectorAll('.adm-div-cb:checked')).map(cb => cb.value);
         if (!allowedDivisions.length) { alert("Select at least one Division or check 'All Divisions'."); return; }
       }
@@ -1176,10 +1294,7 @@
           allowedDivisions
         });
         if (!res.ok) { alert(res.error || "Failed."); } else {
-          if (targetPassword && targetUsername.toLowerCase() === sess.username.toLowerCase()) {
-            sess.password = targetPassword; sessionStorage.setItem("meterAppSession", JSON.stringify(sess));
-          }
-          $('admTargetUser').value = ''; $('admTargetPass').value = ''; $('admTargetPass').placeholder = 'New Password';
+          resetUserForm();
           await loadAdminUsers();
           alert("User & Division permissions saved!");
         }
@@ -1187,7 +1302,7 @@
     }
 
     // ============================================================
-    // STORE WORKFLOW: ISSUE TO TECHNICIAN VS RETURN TO WAREHOUSE
+    // STORE & DIVISION INCHARGE WORKFLOW: ISSUE VS RETURN
     // ============================================================
     function setTransactionMode(tx) {
       currentTxType = tx;
@@ -1284,7 +1399,6 @@
       const list = extractMeterNumbers(raw);
       if (!list.length) { if (!fromCam) alert("No valid meter serial found."); return { added: 0, duplicates: 0, invalid: true }; }
 
-      // Preserve exact original casing of DI, Technician, and Division
       const tech = $('techNameInput').value.trim();
       const di = $('diNameInput').value.trim();
       const div = $('divisionInput').value.trim();
@@ -1301,14 +1415,12 @@
       const added = [], blocked = [];
 
       list.forEach(serial => {
-        // Check local queue first
         const inQueue = issuedRecords.find(r => r.serial === serial && r.txType === currentTxType);
         if (inQueue) {
           blocked.unshift({ serial, reason: "Already in queue" });
           return;
         }
 
-        // Check server state if loaded
         const srv = getLatestServerRecord(serial);
         if (currentTxType === "issue") {
           const queuedReturn = issuedRecords.find(r => r.serial === serial && r.txType === "return");
@@ -1380,7 +1492,7 @@
       $('issuedCountBadge').innerText = `${c} ${c === 1 ? 'Meter' : 'Meters'}`;
       $('syncSheetBtn').disabled = !c; $('clearIssueLogBtn').classList.toggle('hidden', !c);
       if (!c) { $('issuedListContainer').innerHTML = `<p class="text-slate-400 text-center py-4">No meters scanned yet.</p>`; return; }
-      $('issuedListContainer').innerHTML = issuedRecords.map((item, idx) => {
+      $('issuedListContainer').innerHTML = issuedRecords.map(item => {
         const isRet = item.txType === "return";
         return `
           <div class="py-2 flex items-center justify-between gap-2">
@@ -1425,7 +1537,7 @@
     }
 
     // ============================================================
-    // OFFLINE QC SCANNER (INDEXEDDB + STREAM CSV + DIVISION FILTER)
+    // OFFLINE QC SCANNER + QC PENDENCY DONUT CHART
     // ============================================================
     let qcDb = null;
 
@@ -1437,7 +1549,7 @@
     }
 
     function initQcDB() {
-      if (qcDb) { checkQcStoredCount(); updateQcScannedCountUI(); return; }
+      if (qcDb) { checkQcStoredCount(); updateQcScannedCountUI(); renderQcPendencyChart(); return; }
       if (!window.indexedDB) return;
       try {
         const req = indexedDB.open("MeterQCStore_LiveV4", 1);
@@ -1456,6 +1568,7 @@
           qcDb = e.target.result;
           checkQcStoredCount();
           updateQcScannedCountUI();
+          renderQcPendencyChart();
         };
       } catch (e) {}
     }
@@ -1477,28 +1590,68 @@
       };
     }
 
-    async function getQcStatusBreakdown() {
-      if (!qcDb) return { approved: 0, discom: 0, intellismart: 0, contractor: 0 };
-      return new Promise(resolve => {
-        try {
-          const tx = qcDb.transaction("meters", "readonly");
-          const req = tx.objectStore("meters").getAll();
-          req.onsuccess = () => {
-            const list = req.result || [];
-            let approved = 0, discom = 0, intellismart = 0, contractor = 0;
-            list.forEach(r => {
-              if (!isDivisionAllowed(r.division)) return;
-              const st = String(r.qcStatus || "").toLowerCase();
-              if (st === "approved") approved++;
-              else if (st.includes("discom")) discom++;
-              else if (st.includes("intellismart")) intellismart++;
-              else if (st.includes("contractor")) contractor++;
-            });
-            resolve({ approved, discom, intellismart, contractor });
-          };
-          req.onerror = () => resolve({ approved: 0, discom: 0, intellismart: 0, contractor: 0 });
-        } catch (e) { resolve({ approved: 0, discom: 0, intellismart: 0, contractor: 0 }); }
-      });
+    async function renderQcPendencyChart() {
+      if (!qcDb) return;
+      const chartCard = $('qcChartCard');
+      const tx = qcDb.transaction("meters", "readonly");
+      const req = tx.objectStore("meters").getAll();
+      req.onsuccess = () => {
+        const list = (req.result || []).filter(r => isDivisionAllowed(r.division));
+        if (!list.length) {
+          chartCard.classList.add('hidden');
+          return;
+        }
+        chartCard.classList.remove('hidden');
+        $('qcTotalCsvBadge').innerText = `${list.length.toLocaleString()} Records`;
+
+        let approved = 0, discom = 0, intellismart = 0, contractor = 0;
+        list.forEach(r => {
+          const st = String(r.qcStatus || "").toLowerCase();
+          if (st === "approved") approved++;
+          else if (st.includes("discom")) discom++;
+          else if (st.includes("intellismart")) intellismart++;
+          else if (st.includes("contractor")) contractor++;
+        });
+
+        const labels = ["Approved", "Pending@Discom", "Pending@Intellismart", "Pending@QC Contractor"];
+        const values = [approved, discom, intellismart, contractor];
+        const colors = ["#52c41a", "#e63900", "#0050ef", "#c4df00"];
+
+        const ctx = $('qcPendencyDonutChart').getContext('2d');
+        if (qcDonutChartInst) qcDonutChartInst.destroy();
+        qcDonutChartInst = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: colors,
+              borderColor: "#ffffff",
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '32%',
+            plugins: {
+              legend: { display: false },
+              datalabels: {
+                color: (c) => c.dataset.backgroundColor[c.dataIndex] === "#0050ef" ? "#ffffff" : "#111827",
+                font: { weight: 'bold', size: 11 },
+                formatter: (val) => val > 0 ? val : ''
+              }
+            }
+          }
+        });
+
+        $('qcDonutLegendBox').innerHTML = labels.map((lbl, idx) => `
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm inline-block shrink-0" style="background:${colors[idx]}"></span>
+            <span class="text-slate-700 truncate">${lbl} : <b>${values[idx].toLocaleString()}</b></span>
+          </div>
+        `).join('');
+      };
     }
 
     function formatReadableDate(val) {
@@ -1600,7 +1753,7 @@
 
         progressBox.classList.add('hidden');
         checkQcStoredCount();
-        if (donutChartInst && $('donutSourceSelect').value === 'qc') renderStatusDonutChart(getMonthFilteredRecords());
+        renderQcPendencyChart();
       } catch (err) {
         progressBox.classList.add('hidden');
         statusText.innerHTML = `❌ Error reading CSV file.`;
@@ -1823,133 +1976,4 @@
       try {
         readerEl.classList.remove('hidden'); readerEl.innerHTML = "";
         html5Qr = new Html5Qrcode(target === "issue" ? "issueReader" : "qcReader");
-        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox: { width: 220, height: 200 } }, onDecode, () => {});
-      } catch (e) { alert("Camera permission error."); stopActiveScanner(); }
-    }
-
-    function stopActiveScanner() {
-      const prev = activeScannerTarget;
-      activeScannerTarget = null; torchOn = false; zoomLevel = 1;
-      if (scanLoopId) cancelAnimationFrame(scanLoopId);
-      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-      mediaStream = null; videoTrack = null;
-
-      ["issue", "qc"].forEach(t => {
-        $(t === "issue" ? "issueTorchBtn" : "qcTorchBtn").classList.add('hidden');
-        $(t === "issue" ? "issueZoomBtn" : "qcZoomBtn").classList.add('hidden');
-        const v = $(t === "issue" ? "issueNativeVideo" : "qcNativeVideo");
-        v.srcObject = null; v.classList.add('hidden');
-        $(t === "issue" ? "issueScannerWrapper" : "qcScannerWrapper").classList.add('hidden');
-        $(t === "issue" ? "issueScanBtnText" : "qcScanBtnText").innerText = t === "issue" ? "📷 Scan Box / Meter QR" : "📷 Open QC Scanner";
-      });
-
-      if (html5Qr) {
-        const rId = prev === "qc" ? "qcReader" : "issueReader";
-        html5Qr.stop().catch(() => {}).finally(() => { $(rId).innerHTML = ""; $(rId).classList.add('hidden'); html5Qr = null; });
-      }
-    }
-
-    async function toggleActiveTorch(btnId) {
-      if (!videoTrack) return;
-      try {
-        torchOn = !torchOn;
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
-        const b = $(btnId);
-        b.innerText = torchOn ? "🔦 On" : "🔦 Flash";
-        b.className = torchOn ? "bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1 rounded-full" : "bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25";
-      } catch (e) {}
-    }
-
-    async function toggleActiveZoom(btnId) {
-      if (!videoTrack || maxZoom <= 1) return;
-      try {
-        zoomLevel = zoomLevel === 1 ? Math.min(2, maxZoom) : 1;
-        await videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
-        $(btnId).innerText = `🔍 ${zoomLevel}x`;
-      } catch (e) {}
-    }
-
-    // ============================================================
-    // EVENT BINDINGS
-    // ============================================================
-    $('loginBtn').addEventListener('click', handleLogin);
-    $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
-    $('logoutBtn').addEventListener('click', () => logoutUser(false));
-    document.querySelectorAll('.ws-btn').forEach(btn => btn.addEventListener('click', () => switchWorkspace(btn.dataset.ws)));
-
-    // Dashboard Bindings
-    $('dashMonthFilter').addEventListener('change', refreshDashboardViews);
-    $('donutSourceSelect').addEventListener('change', () => renderStatusDonutChart(getMonthFilteredRecords()));
-    $('refreshDashBtn').addEventListener('click', () => loadDashboardData(false));
-    document.querySelectorAll('.dtab-btn').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('.dtab-btn').forEach(b => b.className = b === btn ? "dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm" : "dtab-btn py-2 rounded-lg text-slate-600");
-      document.querySelectorAll('.dtab-panel').forEach(p => p.classList.add('hidden'));
-      $('dtab-' + btn.dataset.dtab).classList.remove('hidden');
-      if (btn.dataset.dtab === 'users') loadAdminUsers();
-    }));
-    $('techProgressFilter').addEventListener('input', () => renderTechnicianProgress());
-    $('techSortSelect').addEventListener('change', () => renderTechnicianProgress());
-    $('meterSearchBtn').addEventListener('click', searchMeterSerial);
-    $('meterSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchMeterSerial(); });
-    ['expFromDate', 'expToDate', 'expTechFilter', 'expDivFilter', 'expIssuerFilter', 'expStatusFilter'].forEach(id => $(id).addEventListener('change', updateExportPreviewCount));
-    $('resetFiltersBtn').addEventListener('click', () => {
-      ['expFromDate', 'expToDate', 'expTechFilter', 'expDivFilter', 'expIssuerFilter', 'expStatusFilter'].forEach(id => $(id).value = '');
-      updateExportPreviewCount();
-    });
-    $('downloadFilteredCsvBtn').addEventListener('click', downloadFilteredCSV);
-
-    // Admin Users & Division Checkboxes
-    $('admAllDivsCheck').addEventListener('change', e => {
-      const checked = e.target.checked;
-      document.querySelectorAll('.adm-div-cb').forEach(cb => { cb.checked = checked; cb.disabled = checked; });
-    });
-    $('admTargetRole').addEventListener('change', e => {
-      if (e.target.value === "Admin") renderDivisionCheckboxes(["ALL"]);
-    });
-    $('reloadUsersBtn').addEventListener('click', loadAdminUsers);
-    $('saveUserBtn').addEventListener('click', saveUserAccount);
-
-    // Issue / Return Scanner Bindings
-    $('txModeIssueBtn').addEventListener('click', () => setTransactionMode('issue'));
-    $('txModeReturnBtn').addEventListener('click', () => setTransactionMode('return'));
-    $('lockFormBtn').addEventListener('click', toggleLockDetails);
-    $('diNameInput').addEventListener('focus', () => openDropdown('di'));
-    $('diNameInput').addEventListener('input', () => filterDropdown('di'));
-    $('techNameInput').addEventListener('focus', () => openDropdown('tech'));
-    $('techNameInput').addEventListener('input', () => filterDropdown('tech'));
-    document.addEventListener('click', e => {
-      if (!e.target.closest('#diNameInput') && !e.target.closest('#diDropdown')) $('diDropdown').classList.add('hidden');
-      if (!e.target.closest('#techNameInput') && !e.target.closest('#techDropdown')) $('techDropdown').classList.add('hidden');
-    });
-    $('issueModeSingleBtn').addEventListener('click', () => setIssueScanMode('single'));
-    $('issueModeContBtn').addEventListener('click', () => setIssueScanMode('continuous'));
-    $('issueScanBtn').addEventListener('click', () => startUnifiedScanner('issue'));
-    $('issueTorchBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveTorch('issueTorchBtn'); });
-    $('issueZoomBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveZoom('issueZoomBtn'); });
-    $('issueManualBtn').addEventListener('click', () => issueMeters($('issueManualInput').value, false));
-    $('issueManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') issueMeters(e.target.value, false); });
-    $('clearIssueLogBtn').addEventListener('click', () => { if (confirm("Clear unsynced list?")) { issuedRecords = []; localStorage.removeItem("issuedMetersLog_V4"); $('issueResultCard').classList.add('hidden'); renderIssuedList(); } });
-    $('syncSheetBtn').addEventListener('click', syncToGoogleSheet);
-
-    // QC Scanner Bindings
-    $('qcModeSingleBtn').addEventListener('click', () => setQcScanMode('single'));
-    $('qcModeContBtn').addEventListener('click', () => setQcScanMode('continuous'));
-    $('qcScanBtn').addEventListener('click', () => startUnifiedScanner('qc'));
-    $('qcTorchBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveTorch('qcTorchBtn'); });
-    $('qcZoomBtn').addEventListener('click', e => { e.stopPropagation(); toggleActiveZoom('qcZoomBtn'); });
-    $('qcSearchBtn').addEventListener('click', () => searchQcRecord($('qcManualInput').value));
-    $('qcManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchQcRecord(e.target.value); });
-    $('clearQcLogBtn').addEventListener('click', () => {
-      if (qcDb && confirm("Clear scanned QC list?")) {
-        const tx = qcDb.transaction("scanned_log", "readwrite");
-        tx.objectStore("scanned_log").clear();
-        tx.oncomplete = () => { updateQcScannedCountUI(); $('qcDupAlert').classList.add('hidden'); };
-      }
-    });
-    $('downloadQcCsvBtn').addEventListener('click', downloadQcScannedCSV);
-
-    populateDivisionDropdown();
-    if (getSession()) enterApp();
-  </script>
-</body>
-</html>
+        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox
