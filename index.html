@@ -376,7 +376,7 @@
 
 <script>
 const MAIN_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
-const QC_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
+const QC_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw8Gx06h5p-jLR1Y3G_rXkRAJA9SFXEHVQcgvRUrmnDqPMW6BjO3WP8LEwb6HAq6QsKWw/exec";
 const QC_ADMIN_KEY = "Admin@1234";
 const QC_DB_NAME = "MeterQCStore_DriveFastV1";
 const QC_REQUIRED_COLS = [4, 19, 20, 62, 64, 75, 133, 134, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152];
@@ -472,7 +472,6 @@ function initRoleUI() {
   const divs = Array.isArray(currentUser.allowedDivisions) ? currentUser.allowedDivisions : [];
   document.getElementById('userBadge').textContent = `${currentUser.username} • ${role}${divs.length ? ' (' + divs.join(', ') + ')' : ''}`;
 
-  // Explicit resets using inline style.display
   const btnUsers = document.getElementById('btnUsersModal');
   const navBar = document.getElementById('mainNavBar');
   const tDash = document.getElementById('tabBtnDashboard');
@@ -944,7 +943,6 @@ function setScanMode(mode) {
 function parseSmartMeterQr(raw) {
   const txt = String(raw || '').trim();
   if (!txt) return '';
-  // BENTEC / Kimbal / Avon / AEW structured or delimited QR extraction
   const patterns = [
     /(?:SR\.?\s*NO|SERIAL|METER\s*NO|S\/N)\s*[:=\-]\s*([A-Z0-9\-]{6,22})/i,
     /\b((?:BNT|KMB|AVN|AEW|LN|GEN|HPL)[A-Z0-9]{5,18})\b/i,
@@ -989,7 +987,6 @@ function addMeterToBatch(rawCode) {
         return showScanFeedback(`Division "${division}" is not assigned to your account.`, false);
       }
     }
-    // Block re-issue if meter exists and is NOT Returned to Warehouse
     const existing = allMeters.find(m => m.serial.toLowerCase() === serial.toLowerCase());
     if (existing && !existing.status.toLowerCase().includes('return')) {
       return showScanFeedback(`Blocked: ${serial} is already "${existing.status}" (with ${existing.technician || 'Field'}). Must be Returned to Warehouse before re-issue.`, false);
@@ -1448,7 +1445,6 @@ async function openUsersModal() {
 
   const resp = await callBackend({ action: 'getUsers', username: currentUser.username });
   if (resp && resp.success) {
-    // Strictly hide Admin account from list
     usersCache = (resp.users || []).filter(u => u.role !== 'Admin' && u.username.toLowerCase() !== 'admin');
     renderUsersTable();
   }
