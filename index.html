@@ -5,605 +5,1546 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Smart Meter Operations & QC Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { overscroll-behavior-y: none; }
-    .scanner-box { width: 100%; max-width: 340px; height: 245px; margin: 0 auto; border-radius: 1rem; position: relative; background: #000; overflow: hidden; }
-    .scanner-box video, .scanner-box > div[id$="Reader"] { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
-    [id$="Reader__scan_region"], [id$="Reader__scan_region"] * { border: none !important; }
-    [id$="Reader__scan_region"] svg, [id$="Reader__scan_region"] canvas, [id$="Reader__dashboard_section_csr"] { display: none !important; }
-    .scanner-target { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 205px; height: 180px; pointer-events: none; z-index: 20; }
-    .corner { position: absolute; width: 20px; height: 20px; }
-    .top-l { top: 0; left: 0; border-top: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-top-left-radius: 6px; }
-    .top-r { top: 0; right: 0; border-top: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-top-right-radius: 6px; }
-    .bot-l { bottom: 0; left: 0; border-bottom: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-bottom-left-radius: 6px; }
-    .bot-r { bottom: 0; right: 0; border-bottom: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-bottom-right-radius: 6px; }
-    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(168px); } }
-    .laser-line { position: absolute; top: 0; left: 4px; right: 4px; height: 2px; background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: scanLaser 1.6s ease-in-out infinite alternate; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+    #reader video, #qcReader video { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0.75rem; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+<body class="min-h-screen flex flex-col">
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginScreen" style="display: flex;" class="fixed inset-0 bg-slate-900/95 z-50 items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
-      <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-11 w-auto object-contain mx-auto rounded">
-      <div>
-        <h2 class="text-lg font-bold text-slate-900">Smart Meter Operations Portal</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Sign in with your assigned User ID</p>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" style="display:flex;" class="flex-1 items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-7 border border-slate-100">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 text-white text-2xl font-bold shadow-lg mb-3">⚡</div>
+        <h1 class="text-2xl font-bold text-slate-800">Smart Meter Ops & QC</h1>
+        <p class="text-xs text-slate-500 mt-1">Field Inventory, Warehouse Sync & Offline QC Portal</p>
       </div>
-      <div class="space-y-2.5 text-left">
+      <div class="space-y-4">
         <div>
-          <label class="text-[11px] font-semibold text-slate-500 block mb-1">Username</label>
-          <input type="text" id="userInput" placeholder="Enter Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+          <input id="loginUser" type="text" autocomplete="username" placeholder="Enter User ID" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
         </div>
         <div>
-          <label class="text-[11px] font-semibold text-slate-500 block mb-1">Password</label>
-          <input type="password" id="passInput" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter Password" onkeydown="if(event.key==='Enter' && window.handleLogin) handleLogin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
         </div>
-        <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
+        <p id="loginErr" style="display:none;" class="text-xs text-red-600 font-medium bg-red-50 p-2.5 rounded-lg border border-red-200"></p>
+        <button id="loginBtn" onclick="if(window.handleLogin) handleLogin()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">Sign In</button>
       </div>
-      <button type="button" id="loginBtn" onclick="if(window.handleLogin) handleLogin()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">Sign In</button>
     </div>
   </div>
 
-  <!-- MAIN APP -->
-  <div id="appContainer" style="display: none;">
-    <header class="bg-blue-900 text-white px-3 py-2.5 shadow sticky top-0 z-40">
-      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-7 w-auto object-contain rounded bg-white/10 p-0.5 shrink-0">
-          <div class="min-w-0">
-            <h1 class="text-[13px] font-bold leading-tight truncate">Smart Meter Portal</h1>
-            <span class="text-[10px] text-blue-200 block truncate"><b id="activeUserLabel" class="text-white"></b> • <span id="activeRoleBadge" class="bg-blue-800 px-1.5 py-0.5 rounded text-[9px] uppercase"></span></span>
+  <!-- APP SHELL -->
+  <div id="appView" style="display:none;" class="flex-1 flex flex-col">
+    <!-- TOP HEADER -->
+    <header class="bg-slate-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-sm">⚡</span>
+          <div>
+            <div class="font-bold text-sm leading-tight">Smart Meter Portal</div>
+            <div id="userBadge" class="text-[11px] text-slate-300"></div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="topUsersBtn" style="display: none;" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm">👥 Users</button>
-          <button type="button" id="logoutBtn" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">Logout</button>
+        <div class="flex items-center gap-2">
+          <button id="btnUsersModal" style="display:none;" onclick="openUsersModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold transition">👥 Users</button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-xs font-semibold border border-slate-700 transition">Logout</button>
         </div>
-      </div>
-
-      <div id="workspaceNav" style="display: none;" class="max-w-3xl mx-auto mt-2 gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold">
-        <button type="button" id="navDashboardBtn" data-ws="dashboard" class="ws-btn py-1.5 rounded-lg bg-white text-blue-950 shadow-sm">📊 Dashboard</button>
-        <button type="button" id="navIssueBtn" data-ws="issue" class="ws-btn py-1.5 rounded-lg text-blue-100">📷 Issue / Return</button>
-        <button type="button" id="navQcBtn" data-ws="qc" class="ws-btn py-1.5 rounded-lg text-blue-100">✅ Offline QC</button>
       </div>
     </header>
 
+    <!-- WORKSPACE NAV TABS -->
+    <nav id="mainNavBar" style="display:none;" class="bg-white border-b border-slate-200 px-4 py-2 sticky top-[56px] z-20 shadow-xs">
+      <div class="max-w-7xl mx-auto flex gap-2 overflow-x-auto">
+        <button id="tabBtnDashboard" style="display:none;" onclick="switchWorkspace('dashboard')" class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap">📊 Dashboard</button>
+        <button id="tabBtnScanner" style="display:none;" onclick="switchWorkspace('scanner')" class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap">📷 Issue / Return</button>
+        <button id="tabBtnQc" style="display:none;" onclick="switchWorkspace('qc')" class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap">✅ Offline QC</button>
+      </div>
+    </nav>
+
     <!-- WORKSPACE 1: DASHBOARD -->
-    <div id="ws-dashboard" style="display: none;" class="ws-panel max-w-3xl mx-auto p-3.5 space-y-3.5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-blue-900">📅 Month:</span>
-          <select id="dashMonthFilter" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-slate-50"><option value="ALL">All Months</option></select>
+    <main id="wsDashboard" style="display:none;" class="max-w-7xl w-full mx-auto p-4 space-y-5">
+      <!-- Controls Bar -->
+      <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs font-bold text-slate-600">Month:</label>
+          <select id="dashMonthFilter" onchange="renderDashboard()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50">
+            <option value="ALL">ALL Months</option>
+          </select>
+          <select id="dashDivFilter" style="display:none;" onchange="renderDashboard()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50">
+            <option value="ALL">ALL Divisions</option>
+          </select>
+          <button onclick="fetchDashboardData(true)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">🔄 Refresh</button>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span id="dashDivScopeBadge" class="text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-1 rounded-lg">All Divisions</span>
-          <label id="whUploadWrapper" style="display: none;" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer items-center gap-1 shadow-sm active:scale-95">
-            <span>📤</span><span id="whUploadBtnText">Upload WH CSV</span>
-            <input type="file" id="whCsvInput" accept=".csv,.html,.htm,text/csv,text/html" class="hidden">
+        <div class="flex flex-wrap items-center gap-2">
+          <label id="btnWhUploadWrap" style="display:none;" class="cursor-pointer px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition">
+            📤 Upload WH CSV
+            <input id="whFileInput" type="file" accept=".csv,.xls,.html,.htm" class="hidden" onchange="handleWhFileUpload(event)">
           </label>
-          <button type="button" id="refreshDashBtn" class="bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl active:scale-95">🔄 Refresh</button>
+          <button onclick="exportDashboardCsv()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition">⬇️ Export CSV</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
-          <span class="text-[10px] font-bold text-slate-400 uppercase block">Total Issued</span>
-          <span id="kpiTotalIssued" class="text-xl sm:text-2xl font-extrabold text-blue-900 mt-0.5 block">0</span>
-          <span id="kpiMonthSub" class="text-[10px] text-slate-500">All Months</span>
+      <!-- WH Upload Progress -->
+      <div id="whProgressBox" style="display:none;" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+        <div class="flex justify-between font-semibold mb-1"><span id="whProgressLabel">Parsing WH file...</span><span id="whProgressPct">0%</span></div>
+        <div class="w-full bg-emerald-200 rounded-full h-2"><div id="whProgressBar" class="bg-emerald-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Issued</div>
+          <div id="kpiIssued" class="text-3xl font-extrabold text-indigo-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">All meters issued in selected filter</div>
         </div>
-        <div class="bg-white rounded-2xl border border-emerald-200 p-3 shadow-sm">
-          <span class="text-[10px] font-bold text-emerald-600 uppercase block">Total Installed</span>
-          <span id="kpiInstalled" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5 block">0</span>
-          <span id="kpiInstallRate" class="text-[10px] text-emerald-600 font-semibold">0% installed</span>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Installed</div>
+          <div id="kpiInstalled" class="text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="kpiInstallPct" class="text-[11px] text-emerald-600 font-semibold mt-1">0% conversion</div>
         </div>
-        <div class="bg-white rounded-2xl border border-red-200 p-3 shadow-sm">
-          <span class="text-[10px] font-bold text-red-600 uppercase block">Total Not Installed</span>
-          <span id="kpiNotInstalled" class="text-xl sm:text-2xl font-extrabold text-red-600 mt-0.5 block">0</span>
-          <span id="kpiReturnedSub" class="text-[10px] text-slate-500">Returned: 0</span>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Not Installed</div>
+          <div id="kpiNotInstalled" class="text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          <div id="kpiReturnedSub" class="text-[11px] text-slate-500 font-semibold mt-1">Returned to WH: 0</div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <span class="text-xs font-bold text-blue-900 uppercase">Issued vs Installed Status</span>
-            <span class="text-[10px] font-semibold text-slate-400">Live Sheet</span>
-          </div>
-          <div class="relative h-52 flex items-center justify-center"><canvas id="statusDonutChart"></canvas></div>
-          <div id="donutLegendBox" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-semibold pt-1"></div>
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col">
+          <h3 class="text-xs font-bold text-slate-700 uppercase mb-2">Installation Status Split</h3>
+          <div class="relative h-64 flex-1"><canvas id="statusDonutChart"></canvas></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-          <div class="bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center justify-between">
-            <span>Day wise Issued Material</span>
-            <span class="text-[10px] font-normal text-blue-100">Meters & Active Techs</span>
-          </div>
-          <div class="relative h-56"><canvas id="dayWiseComboChart"></canvas></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs lg:col-span-2 flex flex-col">
+          <h3 class="text-xs font-bold text-slate-700 uppercase mb-2">Day-Wise Issued Meters & Active Technicians</h3>
+          <div class="relative h-64 flex-1"><canvas id="dailyComboChart"></canvas></div>
         </div>
       </div>
 
-      <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold gap-1">
-        <button type="button" data-dtab="tech" class="dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm">👷 Technicians</button>
-        <button type="button" data-dtab="search" class="dtab-btn py-2 rounded-lg text-slate-600">🔍 Meter Search</button>
-        <button type="button" data-dtab="export" class="dtab-btn py-2 rounded-lg text-slate-600">📥 Export</button>
-      </div>
-
-      <div id="dtab-tech" class="dtab-panel space-y-3.5">
-        <div id="divSummaryCard" style="display: none;" class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-          <span class="text-xs font-bold text-blue-900 uppercase block">Division-Wise Summary</span>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1.5 pr-2">Division</th><th class="py-1.5 px-2 text-right">Issued</th><th class="py-1.5 px-2 text-right text-emerald-700">Installed</th><th class="py-1.5 px-2 text-right text-red-600">Pending</th><th class="py-1.5 pl-2 text-right">%</th></tr></thead>
-              <tbody id="divSummaryTbody" class="divide-y divide-slate-100 font-semibold"></tbody>
-            </table>
-          </div>
+      <!-- Division-Wise Summary (Admin Only) -->
+      <div id="divSummarySection" style="display:none;" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+          <h3 class="text-xs font-bold text-slate-700 uppercase">Division-Wise Summary</h3>
         </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <span class="text-xs font-bold text-blue-900 uppercase">Technician-Wise Stock Flow</span>
-            <select id="techSortSelect" class="text-[11px] font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50">
-              <option value="pending">Sort: Highest Not Installed</option>
-              <option value="aging">Sort: Most 7+ Days Pending</option>
-              <option value="issued">Sort: Highest Issued</option>
-              <option value="rate">Sort: Highest Install %</option>
-            </select>
-          </div>
-          <input type="text" id="techProgressFilter" placeholder="Filter by Technician or Division..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
-          <div id="techProgressList" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-0.5"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase">
+              <tr>
+                <th class="px-4 py-2.5">Division</th>
+                <th class="px-4 py-2.5 text-right">Issued</th>
+                <th class="px-4 py-2.5 text-right">Installed</th>
+                <th class="px-4 py-2.5 text-right">Pending Field</th>
+                <th class="px-4 py-2.5 text-right">Returned WH</th>
+                <th class="px-4 py-2.5 text-right">Install %</th>
+              </tr>
+            </thead>
+            <tbody id="divSummaryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
 
-      <div id="dtab-search" class="dtab-panel hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-        <span class="text-xs font-bold text-blue-900 uppercase block">Search Meter Serial / Consumer No</span>
-        <div class="flex gap-2">
-          <input type="text" id="meterSearchInput" placeholder="Enter Meter No or Consumer No" class="flex-1 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
-          <button type="button" id="meterSearchBtn" class="bg-blue-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shrink-0">Search</button>
+      <!-- Technician Stock Progress Bars -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase">Technician Stock & Aging Monitor</h3>
+          <span class="text-[11px] text-slate-500">Badge flags pending stock &gt; 7 days</span>
         </div>
-        <div id="meterSearchResult" class="space-y-2"><p class="text-xs text-slate-400 text-center py-4">Enter a serial or consumer number to view history & status.</p></div>
+        <div id="techProgressList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto custom-scroll pr-1"></div>
       </div>
 
-      <div id="dtab-export" class="dtab-panel hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3 text-xs">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span class="font-bold text-blue-900 uppercase">Filtered Report Download</span>
-          <button type="button" id="resetFiltersBtn" class="text-[11px] font-semibold text-blue-700">Reset Filters</button>
+      <!-- Search & Meter Records Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase">Meter Ledger (<span id="filteredCount">0</span>)</h3>
+          <input id="dashSearchInput" type="text" oninput="renderMeterTable()" placeholder="Search Meter Serial, Consumer No, Technician, DI..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">From Date</label><input type="date" id="expFromDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"></div>
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">To Date</label><input type="date" id="expToDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"></div>
+        <div class="overflow-x-auto max-h-[420px] custom-scroll">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">Date</th>
+                <th class="px-3 py-2.5">Serial No</th>
+                <th class="px-3 py-2.5">Division</th>
+                <th class="px-3 py-2.5">Technician</th>
+                <th class="px-3 py-2.5">DI No</th>
+                <th class="px-3 py-2.5">Status</th>
+                <th class="px-3 py-2.5">Consumer No</th>
+              </tr>
+            </thead>
+            <tbody id="meterTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Technician</label><select id="expTechFilter" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"><option value="">All Technicians</option></select></div>
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Division</label><select id="expDivFilter" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"><option value="">All Divisions</option></select></div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Issued / Returned By</label><select id="expIssuerFilter" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"><option value="">All Users</option></select></div>
-          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Status</label><select id="expStatusFilter" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 font-semibold"><option value="">All Statuses</option><option value="Installed">Installed</option><option value="Not Installed">Not Installed</option><option value="Returned to Warehouse">Returned to Warehouse</option></select></div>
-        </div>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
-          <div><span class="text-[11px] text-slate-500 block">Matching Records</span><span id="expMatchCount" class="text-base font-extrabold text-blue-900">0 Meters</span></div>
-          <button type="button" id="downloadFilteredCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow active:scale-95">📥 Download CSV</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- WORKSPACE 2: ISSUE / RETURN -->
-    <main id="ws-issue" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2">
-        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-          <button type="button" id="txModeIssueBtn" class="py-2 rounded-lg bg-blue-900 text-white shadow-sm">📤 Issued to Technician</button>
-          <button type="button" id="txModeReturnBtn" class="py-2 rounded-lg text-slate-600">📥 Returned to Warehouse</button>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span id="formSectionTitle" class="text-xs font-bold uppercase tracking-wider text-blue-900">1. Issue Details</span>
-          <button type="button" id="lockFormBtn" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">🔓 Lock Details</button>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div><label id="dateFieldLabel" class="text-[11px] font-semibold text-slate-500 block mb-1">Date of Issue *</label><input type="date" id="issueDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50"></div>
-          <div id="diFieldGroup" class="relative"><label class="text-[11px] font-semibold text-slate-500 block mb-1">DI Name *</label><input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50"><div id="diDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div></div>
-        </div>
-        <div id="divFieldGroup"><label class="text-[11px] font-semibold text-slate-500 block mb-1">Division *</label><select id="divisionInput" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50"><option value="">-- Select Division --</option></select></div>
-        <div id="techFieldGroup" class="relative"><label class="text-[11px] font-semibold text-slate-500 block mb-1">Technician Name *</label><input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50"><div id="techDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-48 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div></div>
-        <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Remarks (Optional)</label><input type="text" id="remarksInput" placeholder="e.g., Lot-2 / Damaged Return" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50"></div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-3">
-        <div id="issueScannerWrapper" class="scanner-box hidden">
-          <video id="issueNativeVideo" class="hidden" playsinline muted></video>
-          <div id="issueReader" class="hidden"></div>
-          <div class="scanner-target"><span class="corner top-l"></span><span class="corner top-r"></span><span class="corner bot-l"></span><span class="corner bot-r"></span><div class="laser-line"></div></div>
-          <div class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
-            <button type="button" id="issueZoomBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔍 1x</button>
-            <button type="button" id="issueTorchBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔦 Flash</button>
-          </div>
-          <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none"><span id="issuePulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">⚡ Continuous Scan Active</span></div>
-        </div>
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-          <button type="button" id="issueModeSingleBtn" class="py-1.5 rounded-lg text-slate-600">🎯 Single Scan</button>
-          <button type="button" id="issueModeContBtn" class="py-1.5 rounded-lg bg-white text-blue-900 shadow-sm">⚡ Continuous Scan</button>
-        </div>
-        <button type="button" id="issueScanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow active:scale-95"><span id="issueScanBtnText">📷 Scan Box / Meter QR</span></button>
-        <div class="flex gap-2">
-          <input type="text" id="issueManualInput" placeholder="Enter Meter No (e.g. BT2107871)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
-          <button type="button" id="issueManualBtn" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shrink-0">Issue</button>
-        </div>
-      </div>
-
-      <div id="issueResultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2">
-        <div id="issueDupAlert" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2 rounded-lg text-center"></div>
-        <div id="issueSuccessBanner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg text-center"></div>
-        <div id="issueResBadges" class="flex flex-wrap gap-1.5"></div>
-        <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 text-xs">
-          <div><span id="resDateLabel" class="text-[11px] text-slate-500 block">Date & DI</span><span id="issueResDate" class="font-bold font-mono"></span></div>
-          <div><span class="text-[11px] text-slate-500 block">Technician / Action</span><span id="issueResTech" class="font-bold text-blue-800"></span></div>
-        </div>
-        <div class="text-xs"><span class="text-[11px] text-slate-500 block">Division</span><span id="issueResDiv" class="font-bold"></span></div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-xs"><span class="font-bold">Ready to Sync</span><span id="issuedCountBadge" class="font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">0</span></div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" id="clearIssueLogBtn" class="hidden text-[11px] px-2 py-1 rounded-lg text-red-600 font-semibold">Clear</button>
-            <button type="button" id="syncSheetBtn" disabled class="bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">☁️ <span id="syncBtnText">Update Sheet</span></button>
-          </div>
-        </div>
-        <div id="issuedListContainer" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs"></div>
       </div>
     </main>
 
-    <!-- WORKSPACE 3: MODIFIED OFFLINE QC SCANNER -->
-    <section id="ws-qc" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center justify-between gap-2">
-        <div><span class="text-xs font-bold text-blue-900 block">Smart Meter QC</span><span class="text-[10px] text-slate-500">18-Column Gzip Offline Engine</span></div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="qcSyncCloudBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 shadow-sm active:scale-95"><span>☁️</span><span>Sync</span></button>
-          <label id="qcAdminUploadWrapper" style="display: none;" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer items-center gap-1 font-bold shadow-sm active:scale-95">
-            <span>📤</span><span>Upload</span><input type="file" id="qcExcelInput" accept=".csv,.html,.htm,text/csv,text/html" class="hidden">
-          </label>
+    <!-- WORKSPACE 2: ISSUE / RETURN SCANNER -->
+    <main id="wsScanner" style="display:none;" class="max-w-4xl w-full mx-auto p-4 space-y-4">
+      <!-- Mode Switcher -->
+      <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs grid grid-cols-2 gap-2">
+        <button id="modeIssueBtn" onclick="setScanMode('ISSUE')" class="py-2.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-xs">📤 Issued to Technician</button>
+        <button id="modeReturnBtn" onclick="setScanMode('RETURN')" class="py-2.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600">📥 Returned to Warehouse</button>
+      </div>
+
+      <!-- Form Inputs -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label id="scanDateLabel" class="block text-xs font-bold text-slate-600 mb-1">Date of Issue</label>
+          <input id="scanDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+        </div>
+        <div id="wrapDivision">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Division</label>
+          <input id="scanDivision" list="divisionOptions" placeholder="Select or Type Division" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+          <datalist id="divisionOptions"></datalist>
+        </div>
+        <div id="wrapDi">
+          <label class="block text-xs font-bold text-slate-600 mb-1">DI Number</label>
+          <input id="scanDi" list="diOptions" placeholder="Enter DI Number" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+          <datalist id="diOptions"></datalist>
+        </div>
+        <div id="wrapTech">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Technician Name</label>
+          <input id="scanTech" list="techOptions" placeholder="Enter Technician Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+          <datalist id="techOptions"></datalist>
         </div>
       </div>
 
-      <div id="qcStatusContainer" class="bg-slate-200/70 border border-slate-300 text-slate-700 text-xs px-3 py-2 rounded-xl space-y-1.5">
-        <div id="qcStatusText" class="font-medium flex items-center justify-between gap-2"><span>⏳ Loading offline records...</span></div>
-        <div id="qcProgressBox" class="hidden space-y-1">
-          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden"><div id="qcProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div></div>
-          <div class="flex justify-between text-[11px] text-slate-600 font-semibold"><span id="qcProgressPercent">0%</span><span id="qcProgressCount">Processing...</span></div>
+      <!-- Camera & Manual Scanner Card -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btnToggleCam" onclick="toggleScannerCamera()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">📷 Start Camera</button>
+            <select id="scanSpeedMode" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+              <option value="CONTINUOUS">Continuous Scan</option>
+              <option value="SINGLE">Single Scan</option>
+            </select>
+          </div>
+          <div id="camHwControls" style="display:none;" class="flex items-center gap-2">
+            <button id="btnTorch" onclick="toggleTorch()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">🔦 Torch</button>
+            <input id="zoomSlider" type="range" min="1" max="4" step="0.2" value="1" oninput="setCameraZoom(this.value)" class="w-20 accent-indigo-600">
+          </div>
+        </div>
+
+        <div id="readerWrap" style="display:none;" class="relative w-full h-64 bg-black rounded-xl overflow-hidden">
+          <div id="reader" class="w-full h-full"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="manualSerialInput" type="text" placeholder="Manual Serial / Paste QR payload..." onkeydown="if(event.key==='Enter') handleManualSerial()" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+          <button onclick="handleManualSerial()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Add</button>
+        </div>
+        <div id="scanFeedback" style="display:none;" class="p-2.5 rounded-xl text-xs font-semibold"></div>
+      </div>
+
+      <!-- Staged Batch Queue -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold text-slate-700 uppercase">Scanned Batch (<span id="batchCount">0</span>)</h3>
+          <div class="flex gap-2">
+            <button onclick="clearScanBatch()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Clear</button>
+            <button id="btnSyncBatch" onclick="syncMeterBatch()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ Sync to Sheet</button>
+          </div>
+        </div>
+        <div id="batchList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 custom-scroll text-xs"></div>
+      </div>
+    </main>
+
+    <!-- WORKSPACE 3: OFFLINE QC -->
+    <main id="wsQc" style="display:none;" class="max-w-7xl w-full mx-auto p-4 space-y-4">
+      <!-- QC Action Header -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Offline QC Verification Engine</h2>
+          <p id="qcDbStatus" class="text-[11px] text-slate-500">Local IndexedDB: Checking...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="syncQcFromCloud()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">☁️ Sync</button>
+          <button onclick="promptQcAdminUpload()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-xs">📤 Upload</button>
+          <input id="qcAdminFileInput" type="file" accept=".csv,.html,.htm" class="hidden" onchange="handleQcAdminFile(event)">
+          <button onclick="exportQcScannedCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">⬇️ Scanned CSV</button>
         </div>
       </div>
 
-      <div id="qcChartCard" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5"><span class="text-xs font-bold text-blue-900 uppercase">QC Pendency Breakdown</span><span id="qcTotalCsvBadge" class="text-[10px] font-bold bg-blue-50 text-blue-900 px-2 py-0.5 rounded">0 Records</span></div>
-        <div class="relative h-48 flex items-center justify-center"><canvas id="qcPendencyDonutChart"></canvas></div>
-        <div id="qcDonutLegendBox" class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold pt-1"></div>
+      <!-- QC Progress Bar -->
+      <div id="qcProgressBox" style="display:none;" class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900">
+        <div class="flex justify-between font-semibold mb-1"><span id="qcProgressLabel">Working...</span><span id="qcProgressPct">0%</span></div>
+        <div class="w-full bg-indigo-200 rounded-full h-2"><div id="qcProgressBar" class="bg-indigo-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
-        <div class="flex items-center gap-1.5 text-xs whitespace-nowrap"><span class="text-slate-500 font-medium">Scanned:</span><span id="qcScannedCountBadge" class="font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">0 Meters</span></div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="clearQcLogBtn" class="hidden text-[11px] px-2 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold">Clear</button>
-          <button type="button" id="downloadQcCsvBtn" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shadow-sm">📥 Download CSV</button>
+      <!-- QC Pendency Donut + Scanner Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col">
+          <h3 class="text-xs font-bold text-slate-700 uppercase mb-2">QC Pendency Overview</h3>
+          <div class="relative h-60 flex-1"><canvas id="qcPendencyChart"></canvas></div>
+          <div id="qcStatsGrid" class="grid grid-cols-2 gap-2 mt-3 text-[11px]"></div>
         </div>
-      </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-3">
-        <div id="qcScannerWrapper" class="scanner-box hidden">
-          <video id="qcNativeVideo" class="hidden" playsinline muted></video>
-          <div id="qcReader" class="hidden"></div>
-          <div class="scanner-target"><span class="corner top-l"></span><span class="corner top-r"></span><span class="corner bot-l"></span><span class="corner bot-r"></span><div class="laser-line"></div></div>
-          <div class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
-            <button type="button" id="qcZoomBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔍 1x</button>
-            <button type="button" id="qcTorchBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔦 Flash</button>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs lg:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btnToggleQcCam" onclick="toggleQcCamera()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📷 QC Scanner</button>
+              <select id="qcScanMode" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="CONTINUOUS">Continuous</option>
+                <option value="SINGLE">Single</option>
+              </select>
+            </div>
+            <div class="flex gap-2 flex-1 sm:flex-initial">
+              <input id="qcManualInput" type="text" placeholder="Scan / Type Meter or Consumer..." onkeydown="if(event.key==='Enter') lookupQcMeter()" class="flex-1 sm:w-64 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+              <button onclick="lookupQcMeter()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Check</button>
+            </div>
           </div>
-          <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none"><span id="qcPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">🎯 Single Scan (Auto-Close)</span></div>
-        </div>
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-          <button type="button" id="qcModeSingleBtn" class="py-1.5 rounded-lg bg-white text-blue-900 shadow-sm">🎯 Single Scan</button>
-          <button type="button" id="qcModeContBtn" class="py-1.5 rounded-lg text-slate-600">⚡ Continuous Scan</button>
-        </div>
-        <button type="button" id="qcScanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow active:scale-95"><span id="qcScanBtnText">Open High-Speed Scanner</span></button>
-        <div class="flex gap-2 pt-0.5">
-          <input type="text" id="qcManualInput" placeholder="Meter No or Barcode" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
-          <button type="button" id="qcSearchBtn" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl font-medium text-xs shrink-0">Search</button>
-        </div>
-      </div>
 
-      <div id="qcResultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3.5">
-        <div id="qcDupAlert" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-lg text-center">⚠️ This meter is already added to the scanned list!</div>
-        <div class="space-y-2.5 text-sm">
-          <div><span class="text-xs text-slate-500 block">Consumer Name</span><span id="qcResName" class="font-bold text-slate-900 text-base leading-snug"></span></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><span class="text-xs text-slate-500 block">Consumer ID</span><span id="qcResConsumerId" class="font-semibold text-slate-800 font-mono"></span></div>
-            <div><span class="text-xs text-slate-500 block">Old Meter No</span><span id="qcResOldMeter" class="font-semibold text-slate-800 font-mono"></span></div>
+          <div id="qcReaderWrap" style="display:none;" class="w-full h-56 bg-black rounded-xl overflow-hidden">
+            <div id="qcReader" class="w-full h-full"></div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><span class="text-xs text-slate-500 block">New Meter No</span><span id="qcResNewMeter" class="font-semibold text-slate-800 font-mono"></span></div>
-            <div><span class="text-xs text-slate-500 block">Barcode Sticker</span><span id="qcResBarcode" class="font-semibold text-slate-800 font-mono"></span></div>
-          </div>
-          <div class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-2.5">
-            <div><span class="text-xs text-slate-500 block">Division</span><span id="qcResDivision" class="font-bold text-blue-800"></span></div>
-            <div><span class="text-xs text-slate-500 block">Updated By (Tech)</span><span id="qcResTech" class="font-bold text-blue-800"></span></div>
-          </div>
-        </div>
-        <div class="space-y-2 pt-3 border-t border-slate-100">
-          <div class="flex items-center justify-between"><span class="text-xs uppercase font-bold text-slate-400">QC Status</span><span id="qcResStatus" class="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider"></span></div>
-          <div id="qcRejectBox" class="hidden bg-red-50 border border-red-100 rounded-xl p-2.5 space-y-1 text-xs">
-            <div class="flex justify-between"><span class="font-semibold text-slate-500">Rejection Date:</span><span id="qcResRejDate" class="font-bold text-red-700 font-mono">-</span></div>
-            <div class="flex justify-between"><span class="font-semibold text-slate-500">Rejected By:</span><span id="qcResRejBy" class="font-bold text-red-700">-</span></div>
-            <div id="qcResRemRow" class="hidden pt-1 border-t border-red-100"><span class="font-semibold text-slate-500 block">Remark:</span><span id="qcResRemText" class="font-medium text-red-900 block mt-0.5"></span></div>
-          </div>
-        </div>
-      </div>
-      <div id="qcNotFoundCard" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 text-center text-sm text-red-700 font-semibold">No record found! Please verify the Barcode or Meter Number.</div>
-    </section>
 
-    <!-- WORKSPACE 4: ADMIN USERS -->
-    <section id="ws-users" style="display: none;" class="ws-panel max-w-2xl mx-auto p-3.5 space-y-3.5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2"><span class="text-xs font-bold text-blue-900 uppercase">👥 Role & Division Access Control</span><button type="button" id="reloadUsersBtn" class="text-[11px] font-semibold text-blue-700">🔄 Reload</button></div>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
-          <div class="flex items-center justify-between"><p id="userFormHeading" class="font-bold text-slate-700">Add New User or Update Access</p><button type="button" id="clearUserFormBtn" class="text-[11px] text-blue-700 font-semibold">+ New User</button></div>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="admTargetUser" placeholder="Username" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
-            <input type="password" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+          <!-- QC Result & Rejection Details Box -->
+          <div id="qcResultCard" style="display:none;" class="p-4 rounded-xl border bg-slate-50 space-y-2 text-xs"></div>
+
+          <!-- Scanned QC History -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="text-xs font-bold text-slate-600 uppercase">Scanned QC Log (<span id="qcLogCount">0</span>)</span>
+              <button onclick="clearQcLog()" class="text-[11px] text-red-600 font-semibold">Clear Log</button>
+            </div>
+            <div class="overflow-x-auto max-h-56 border border-slate-200 rounded-xl custom-scroll">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-600 uppercase sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2">Serial</th>
+                    <th class="px-3 py-2">Consumer</th>
+                    <th class="px-3 py-2">QC Stage</th>
+                    <th class="px-3 py-2">Rejection Reason / Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="qcScannedBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold"><option value="Store Incharge">Store Incharge</option><option value="Division Incharge">Division Incharge</option><option value="QC Operator">QC Operator</option></select>
-            <select id="admTargetStatus" class="border border-slate-300 rounded-lg px-2 py-2 bg-white font-semibold"><option value="Active">Active</option><option value="Blocked">Blocked</option></select>
-          </div>
-          <div id="divAssignWrapper" class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-slate-600">Allowed Divisions (Tick 1 or more):</span><label class="flex items-center gap-1 text-[11px] font-bold text-blue-900 cursor-pointer"><input type="checkbox" id="admAllDivsCheck" checked> All Divisions</label></div>
-            <div id="admDivCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-white border border-slate-200 rounded-lg p-2"></div>
-          </div>
-          <button type="button" id="saveUserBtn" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-sm">Save / Update User</button>
         </div>
-        <div class="space-y-1.5"><span class="text-[11px] font-bold text-slate-500 uppercase">Current Users (Tap to Edit)</span><div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-3"></div></div>
       </div>
-    </section>
+    </main>
   </div>
 
-  <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
-    const QC_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw8Gx06h5p-jLR1Y3G_rXkRAJA9SFXEHVQcgvRUrmnDqPMW6BjO3WP8LEwb6HAq6QsKWw/exec";
-    if (window.ChartDataLabels) Chart.register(ChartDataLabels);
+  <!-- ADMIN USERS MODAL -->
+  <div id="usersModal" style="display:none;" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex justify-between items-center">
+        <h3 class="text-sm font-bold">👥 Manage Staff Users & Divisions</h3>
+        <button onclick="closeUsersModal()" class="text-slate-300 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 custom-scroll text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <input id="uUsername" type="text" placeholder="Username" class="px-3 py-2 rounded-lg border border-slate-300 font-semibold">
+          <input id="uPassword" type="text" placeholder="Password" class="px-3 py-2 rounded-lg border border-slate-300 font-semibold">
+          <select id="uRole" onchange="toggleUserDivBoxes()" class="px-3 py-2 rounded-lg border border-slate-300 font-semibold">
+            <option value="Store Incharge">Store Incharge</option>
+            <option value="Division Incharge">Division Incharge</option>
+            <option value="QC Operator">QC Operator</option>
+          </select>
+          <div id="uDivCheckboxesWrap" style="display:none;" class="sm:col-span-3 space-y-1.5">
+            <div class="font-bold text-slate-600">Allowed Divisions:</div>
+            <div id="uDivCheckboxes" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div class="sm:col-span-3 flex justify-end gap-2">
+            <button onclick="resetUserForm()" class="px-3 py-1.5 rounded-lg bg-slate-200 font-bold">Reset</button>
+            <button onclick="saveStaffUser()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Save User</button>
+          </div>
+        </div>
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-slate-100 text-slate-600 uppercase">
+              <tr>
+                <th class="px-3 py-2">User</th>
+                <th class="px-3 py-2">Role</th>
+                <th class="px-3 py-2">Divisions</th>
+                <th class="px-3 py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    let audioCtx = null, currentTxType = "issue", isDetailsLocked = false;
-    let issueScanMode = localStorage.getItem("issueScanMode") || "continuous";
-    let qcScanMode = localStorage.getItem("qcScanMode") || "single";
-    let issuedRecords = JSON.parse(localStorage.getItem("issuedMetersLog_V4") || "[]");
-    let masterDiList = JSON.parse(localStorage.getItem("masterDiList") || "[]");
-    let masterTechList = JSON.parse(localStorage.getItem("masterTechList") || "[]");
-    let masterDivList = JSON.parse(localStorage.getItem("masterDivList") || "[]");
-    let adminSheetRecords = [], donutChartInst = null, comboChartInst = null, qcDonutChartInst = null;
+<script>
+const MAIN_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
+const QC_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
+const QC_ADMIN_KEY = "Admin@1234";
+const QC_DB_NAME = "MeterQCStore_DriveFastV1";
+const QC_REQUIRED_COLS = [4, 19, 20, 62, 64, 75, 133, 134, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152];
 
-    localStorage.removeItem("meterAppSession");
-    const $ = id => document.getElementById(id);
-    const escapeHtml = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const getSession = () => { try { return JSON.parse(sessionStorage.getItem("meterAppSession")); } catch (e) { return null; } };
+Chart.register(ChartDataLabels);
 
-    function isDivisionAllowed(divName) {
-      const sess = getSession(); if (!sess) return false;
-      const role = String(sess.role || "").trim().toLowerCase(), allowed = sess.allowedDivisions || ["ALL"];
-      if (role === "admin" || role === "mis" || allowed.includes("ALL")) return true;
-      const target = String(divName || "").trim().toUpperCase();
-      return allowed.some(item => { const t = String(item || "").trim().toUpperCase(); return t && (target === t || target.includes(t) || t.includes(target)); });
+let currentUser = null;
+let allMeters = [];
+let filteredMeters = [];
+let usersCache = [];
+let scanMode = 'ISSUE';
+let stagedBatch = [];
+let html5Qr = null;
+let qcQr = null;
+let camActive = false;
+let qcCamActive = false;
+let torchOn = false;
+let statusDonut = null;
+let dailyCombo = null;
+let qcDonut = null;
+let qcScannedLog = [];
+let qcDb = null;
+
+// --- API HELPER ---
+async function callBackend(payload) {
+  const res = await fetch(MAIN_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+// --- AUTH & SESSION ---
+window.handleLogin = async function() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const errEl = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  if (!u || !p) { errEl.textContent = "Enter username and password."; errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+  btn.disabled = true; btn.textContent = "Signing in...";
+  try {
+    const resp = await callBackend({ action: 'login', username: u, password: p });
+    if (resp && resp.success) {
+      currentUser = resp.user;
+      sessionStorage.setItem('sm_portal_session', JSON.stringify(currentUser));
+      initRoleUI();
+    } else {
+      errEl.textContent = (resp && resp.message) || "Invalid credentials.";
+      errEl.style.display = 'block';
     }
+  } catch (e) {
+    errEl.textContent = "Network error connecting to server.";
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = "Sign In";
+  }
+};
 
-    async function apiCall(payload) {
-      const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-      return await res.json();
+async function restoreSession() {
+  const saved = sessionStorage.getItem('sm_portal_session');
+  if (!saved) return;
+  try {
+    const parsed = JSON.parse(saved);
+    const resp = await callBackend({ action: 'verifySession', username: parsed.username, token: parsed.token || '' });
+    if (resp && resp.success) {
+      currentUser = resp.user || parsed;
+      sessionStorage.setItem('sm_portal_session', JSON.stringify(currentUser));
+      initRoleUI();
+    } else {
+      sessionStorage.removeItem('sm_portal_session');
     }
+  } catch {
+    currentUser = JSON.parse(saved);
+    initRoleUI();
+  }
+}
 
-    function playScanBeep(dup = false) {
-      try {
-        if (navigator.vibrate) navigator.vibrate(dup ? [100, 60, 100] : 60);
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = dup ? 'sawtooth' : 'sine'; osc.frequency.setValueAtTime(dup ? 320 : 1150, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.14, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dup ? 0.25 : 0.09));
-        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + (dup ? 0.25 : 0.09));
-      } catch (e) {}
+function logout() {
+  stopAllCameras();
+  sessionStorage.removeItem('sm_portal_session');
+  currentUser = null;
+  document.getElementById('appView').style.display = 'none';
+  document.getElementById('loginView').style.display = 'flex';
+}
+
+function initRoleUI() {
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('appView').style.display = 'flex';
+
+  const role = currentUser.role;
+  const divs = Array.isArray(currentUser.allowedDivisions) ? currentUser.allowedDivisions : [];
+  document.getElementById('userBadge').textContent = `${currentUser.username} • ${role}${divs.length ? ' (' + divs.join(', ') + ')' : ''}`;
+
+  // Explicit resets using inline style.display
+  const btnUsers = document.getElementById('btnUsersModal');
+  const navBar = document.getElementById('mainNavBar');
+  const tDash = document.getElementById('tabBtnDashboard');
+  const tScan = document.getElementById('tabBtnScanner');
+  const tQc = document.getElementById('tabBtnQc');
+  const btnWh = document.getElementById('btnWhUploadWrap');
+  const divSum = document.getElementById('divSummarySection');
+  const dashDivF = document.getElementById('dashDivFilter');
+
+  btnUsers.style.display = 'none';
+  navBar.style.display = 'none';
+  tDash.style.display = 'none';
+  tScan.style.display = 'none';
+  tQc.style.display = 'none';
+  btnWh.style.display = 'none';
+  divSum.style.display = 'none';
+  dashDivF.style.display = 'none';
+
+  document.getElementById('scanDate').valueAsDate = new Date();
+  initQcIndexedDb();
+
+  if (role === 'Admin') {
+    btnUsers.style.display = 'inline-block';
+    navBar.style.display = 'block';
+    tDash.style.display = 'inline-block';
+    tScan.style.display = 'inline-block';
+    tQc.style.display = 'inline-block';
+    btnWh.style.display = 'inline-block';
+    divSum.style.display = 'block';
+    dashDivF.style.display = 'inline-block';
+    switchWorkspace('dashboard');
+    fetchDashboardData();
+  } else if (role === 'Store Incharge') {
+    navBar.style.display = 'block';
+    tDash.style.display = 'inline-block';
+    tScan.style.display = 'inline-block';
+    dashDivF.style.display = 'inline-block';
+    switchWorkspace('scanner');
+    fetchDashboardData();
+  } else if (role === 'Division Incharge') {
+    navBar.style.display = 'block';
+    tDash.style.display = 'inline-block';
+    tScan.style.display = 'inline-block';
+    if (divs.length > 1) dashDivF.style.display = 'inline-block';
+    switchWorkspace('dashboard');
+    fetchDashboardData();
+  } else if (role === 'QC Operator') {
+    switchWorkspace('qc');
+  }
+}
+
+function switchWorkspace(ws) {
+  stopAllCameras();
+  document.getElementById('wsDashboard').style.display = (ws === 'dashboard') ? 'block' : 'none';
+  document.getElementById('wsScanner').style.display = (ws === 'scanner') ? 'block' : 'none';
+  document.getElementById('wsQc').style.display = (ws === 'qc') ? 'block' : 'none';
+
+  const map = { dashboard: 'tabBtnDashboard', scanner: 'tabBtnScanner', qc: 'tabBtnQc' };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el.style.display !== 'none') {
+      el.className = (k === ws)
+        ? 'px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap bg-indigo-600 text-white shadow-xs'
+        : 'px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap text-slate-600 hover:bg-slate-100';
     }
+  });
+  if (ws === 'qc') refreshQcStatsAndChart();
+}
 
-    window.handleLogin = async function() {
-      const u = $('userInput').value.trim(), p = $('passInput').value.trim(), err = $('loginError'), btn = $('loginBtn');
-      if (!u || !p) { err.innerText = "Please enter Username and Password."; err.classList.remove('hidden'); return; }
-      err.classList.add('hidden'); btn.disabled = true; btn.innerText = "Verifying...";
-      try {
-        const data = await apiCall({ action: "login", username: u, password: p });
-        if (!data.ok) { err.innerText = data.error || "Invalid credentials."; err.classList.remove('hidden'); return; }
-        sessionStorage.setItem("meterAppSession", JSON.stringify({ username: data.user.username, password: p, role: data.user.role, allowedDivisions: data.user.allowedDivisions || ["ALL"] }));
-        if (Array.isArray(data.diList)) { masterDiList = data.diList; localStorage.setItem("masterDiList", JSON.stringify(masterDiList)); }
-        if (Array.isArray(data.techList)) { masterTechList = data.techList; localStorage.setItem("masterTechList", JSON.stringify(masterTechList)); }
-        if (Array.isArray(data.divList)) { masterDivList = data.divList; localStorage.setItem("masterDivList", JSON.stringify(masterDivList)); }
-        $('passInput').value = ''; enterApp();
-      } catch (e) { err.innerText = e.message || "Network error."; err.classList.remove('hidden'); } finally { btn.disabled = false; btn.innerText = "Sign In"; }
-    };
-
-    function switchWorkspace(ws) {
-      const sess = getSession(); if (!sess) return;
-      const role = String(sess.role || "").trim().toLowerCase();
-      if (ws === "users" && role !== "admin") return;
-      if (ws === "qc" && role !== "admin" && role !== "qc operator") return;
-      if (ws === "issue" && role !== "admin" && role !== "store incharge" && role !== "division incharge") return;
-
-      stopActiveScanner();
-      document.querySelectorAll('.ws-btn').forEach(btn => { btn.className = btn.dataset.ws === ws ? "ws-btn py-1.5 rounded-lg bg-white text-blue-950 shadow-sm" : "ws-btn py-1.5 rounded-lg text-blue-100"; });
-      if ($('topUsersBtn')) {
-        if (role === "admin") {
-          $('topUsersBtn').style.display = "inline-block";
-          $('topUsersBtn').className = ws === "users" ? "bg-white text-blue-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm" : "bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-sm";
-        } else $('topUsersBtn').style.display = "none";
+// --- DASHBOARD DATA & RENDERING ---
+async function fetchDashboardData() {
+  try {
+    const resp = await callBackend({ action: 'getDashboardData', username: currentUser.username, role: currentUser.role });
+    if (resp && resp.success) {
+      allMeters = (resp.meters || []).map(m => ({
+        date: String(m.date || m.issueDate || '').slice(0, 10),
+        serial: String(m.serial || m.meterSerial || '').trim(),
+        division: String(m.division || '').trim(),
+        technician: String(m.technician || '').trim(),
+        di: String(m.di || m.diNo || '').trim(),
+        status: String(m.status || 'Issued').trim(),
+        consumerNo: String(m.consumerNo || '').trim()
+      }));
+      if (currentUser.role === 'Division Incharge') {
+        const allowed = new Set((currentUser.allowedDivisions || []).map(d => d.toLowerCase()));
+        allMeters = allMeters.filter(m => allowed.has(m.division.toLowerCase()));
       }
-      document.querySelectorAll('.ws-panel').forEach(p => { p.style.display = 'none'; });
-      const targetPanel = $('ws-' + ws); if (targetPanel) targetPanel.style.display = 'block';
-
-      if (ws === "dashboard") loadDashboardData();
-      else if (ws === "qc") initQcDB();
-      else if (ws === "issue") loadDashboardData(true);
-      else if (ws === "users" && role === "admin") { resetUserForm(); loadAdminUsers(); }
+      populateFiltersAndDatalists();
+      renderDashboard();
     }
+  } catch (e) {
+    console.error("Dashboard load failed", e);
+  }
+}
 
-    function configureRoleUI(sess) {
-      const roleRaw = String(sess.role || "").trim(), role = roleRaw.toLowerCase(), allowed = sess.allowedDivisions || ["ALL"];
-      $('activeUserLabel').innerText = sess.username; $('activeRoleBadge').innerText = roleRaw;
-      $('dashDivScopeBadge').innerText = (role === "admin" || role === "mis" || allowed.includes("ALL")) ? "All Divisions" : `${allowed.length} Division${allowed.length > 1 ? 's' : ''}`;
+function populateFiltersAndDatalists() {
+  const months = new Set();
+  const divs = new Set(currentUser.allowedDivisions || []);
+  const techs = new Set();
+  const dis = new Set();
 
-      ['topUsersBtn', 'whUploadWrapper', 'qcAdminUploadWrapper', 'divSummaryCard', 'workspaceNav', 'navDashboardBtn', 'navIssueBtn', 'navQcBtn'].forEach(id => { $(id).style.display = "none"; });
+  allMeters.forEach(m => {
+    if (m.date && m.date.length >= 7) months.add(m.date.slice(0, 7));
+    if (m.division) divs.add(m.division);
+    if (m.technician) techs.add(m.technician);
+    if (m.di) dis.add(m.di);
+  });
 
-      if (role === "admin") {
-        $('topUsersBtn').style.display = "inline-block"; $('whUploadWrapper').style.display = "inline-flex"; $('qcAdminUploadWrapper').style.display = "inline-flex"; $('divSummaryCard').style.display = "block";
-        $('workspaceNav').style.display = "grid"; $('workspaceNav').style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
-        $('navDashboardBtn').style.display = "block"; $('navIssueBtn').style.display = "block"; $('navQcBtn').style.display = "block";
-        switchWorkspace("dashboard");
-      } else if (role === "mis") {
-        $('divSummaryCard').style.display = "block"; switchWorkspace("dashboard");
-      } else if (role === "store incharge") {
-        $('workspaceNav').style.display = "grid"; $('workspaceNav').style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-        $('navDashboardBtn').style.display = "block"; $('navIssueBtn').style.display = "block"; switchWorkspace("issue");
-      } else if (role === "division incharge") {
-        $('workspaceNav').style.display = "grid"; $('workspaceNav').style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-        $('navDashboardBtn').style.display = "block"; $('navIssueBtn').style.display = "block"; switchWorkspace("dashboard");
-      } else if (role === "qc operator") switchWorkspace("qc");
-    }
+  const mSel = document.getElementById('dashMonthFilter');
+  const prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">ALL Months</option>' +
+    [...months].sort().reverse().map(m => `<option value="${m}">${m}</option>`).join('');
+  if ([...months].includes(prevM)) mSel.value = prevM;
 
-    function enterApp() {
-      const sess = getSession(); if (!sess) return;
-      $('loginScreen').style.display = 'none'; $('appContainer').style.display = 'block';
-      $('issueDate').value = new Date().toISOString().split('T')[0];
-      populateDivisionDropdown(); setTransactionMode("issue"); setIssueScanMode(issueScanMode); setQcScanMode(qcScanMode); renderIssuedList(); configureRoleUI(sess); verifyLiveSession();
-    }
+  const dSel = document.getElementById('dashDivFilter');
+  const prevD = dSel.value;
+  dSel.innerHTML = '<option value="ALL">ALL Divisions</option>' +
+    [...divs].sort().map(d => `<option value="${d}">${d}</option>`).join('');
+  if ([...divs].includes(prevD)) dSel.value = prevD;
 
-    async function verifyLiveSession() {
-      const sess = getSession(); if (!sess) return;
-      try {
-        const data = await apiCall({ action: "verifySession", username: sess.username, password: sess.password });
-        if (data.expired) { logoutUser(true, data.error); return; }
-        if (data.ok) {
-          sess.role = data.user.role; sess.allowedDivisions = data.user.allowedDivisions || ["ALL"];
-          sessionStorage.setItem("meterAppSession", JSON.stringify(sess));
-          if (Array.isArray(data.diList)) { masterDiList = data.diList; localStorage.setItem("masterDiList", JSON.stringify(masterDiList)); }
-          if (Array.isArray(data.techList)) { masterTechList = data.techList; localStorage.setItem("masterTechList", JSON.stringify(masterTechList)); }
-          if (Array.isArray(data.divList)) { masterDivList = data.divList; localStorage.setItem("masterDivList", JSON.stringify(masterDivList)); populateDivisionDropdown(); }
-        }
-      } catch (e) {}
-    }
+  const allowedDivs = (currentUser.role === 'Division Incharge' && (currentUser.allowedDivisions || []).length)
+    ? currentUser.allowedDivisions : [...divs].sort();
 
-    function logoutUser(forced = false, msg = "") {
-      stopActiveScanner(); sessionStorage.removeItem("meterAppSession");
-      $('appContainer').style.display = 'none'; $('loginScreen').style.display = 'flex';
-      if (forced) { $('loginError').innerText = msg || "Session expired."; $('loginError').classList.remove('hidden'); }
-    }
+  document.getElementById('divisionOptions').innerHTML = allowedDivs.map(d => `<option value="${d}">`).join('');
+  if (currentUser.role === 'Division Incharge' && allowedDivs.length === 1) {
+    document.getElementById('scanDivision').value = allowedDivs[0];
+  }
+  document.getElementById('techOptions').innerHTML = [...techs].sort().map(t => `<option value="${t}">`).join('');
+  document.getElementById('diOptions').innerHTML = [...dis].sort().map(d => `<option value="${d}">`).join('');
+}
 
-    // STREAM PARSERS FOR CSV & HTML
-    const decodeHtmlEntities = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').trim();
+function renderDashboard() {
+  const mFilter = document.getElementById('dashMonthFilter').value;
+  const dFilter = document.getElementById('dashDivFilter').value;
 
-    async function parseHtmlTableStream(file, onRow) {
-      const reader = file.stream().getReader(), decoder = new TextDecoder("utf-8");
-      let buffer = "";
-      while (true) {
-        const { done, value } = await reader.read(); if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        let trEndIdx;
-        while ((trEndIdx = buffer.toLowerCase().indexOf("</tr>")) !== -1) {
-          const trStartIdx = buffer.toLowerCase().lastIndexOf("<tr", trEndIdx);
-          if (trStartIdx !== -1) {
-            const cells = buffer.slice(trStartIdx, trEndIdx + 5).match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi);
-            if (cells && cells.length >= 2) onRow(cells.map(c => decodeHtmlEntities(c.replace(/<[^>]+>/g, ''))));
-          }
-          buffer = buffer.slice(trEndIdx + 5);
-        }
-        if (buffer.length > 500000) buffer = buffer.slice(-200000);
+  filteredMeters = allMeters.filter(m => {
+    if (mFilter !== 'ALL' && !m.date.startsWith(mFilter)) return false;
+    if (dFilter !== 'ALL' && m.division !== dFilter) return false;
+    return true;
+  });
+
+  let installed = 0, returned = 0, fieldPending = 0;
+  filteredMeters.forEach(m => {
+    const st = m.status.toLowerCase();
+    if (st === 'installed') installed++;
+    else if (st.includes('return')) returned++;
+    else fieldPending++;
+  });
+
+  const totalIssued = filteredMeters.length;
+  const notInstalled = fieldPending + returned;
+  const pct = totalIssued ? ((installed / totalIssued) * 100).toFixed(1) : 0;
+
+  document.getElementById('kpiIssued').textContent = totalIssued.toLocaleString('en-IN');
+  document.getElementById('kpiInstalled').textContent = installed.toLocaleString('en-IN');
+  document.getElementById('kpiInstallPct').textContent = `${pct}% installation rate`;
+  document.getElementById('kpiNotInstalled').textContent = notInstalled.toLocaleString('en-IN');
+  document.getElementById('kpiReturnedSub').textContent = `Field Pending: ${fieldPending} | Returned to WH: ${returned}`;
+
+  renderStatusDonut(installed, fieldPending, returned);
+  renderDailyComboChart(filteredMeters);
+  if (currentUser.role === 'Admin') renderDivisionSummary(filteredMeters);
+  renderTechProgress(filteredMeters);
+  renderMeterTable();
+}
+
+function renderStatusDonut(installed, pending, returned) {
+  const ctx = document.getElementById('statusDonutChart');
+  if (statusDonut) statusDonut.destroy();
+  statusDonut = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Installed', 'Not Installed (Field)', 'Returned to WH'],
+      datasets: [{ data: [installed, pending, returned], backgroundColor: ['#10b981', '#f59e0b', '#6366f1'], borderWidth: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+        datalabels: { color: '#fff', font: { weight: 'bold', size: 11 }, formatter: v => v > 0 ? v : '' }
       }
     }
+  });
+}
 
-    async function parseCsvStream(file, onRow) {
-      const reader = file.stream().getReader(), decoder = new TextDecoder("utf-8");
-      let curRow = [], curField = '', inQuotes = false;
-      const clean = v => (v || '').replace(/^["']|["']$/g, '').replace(/\r/g, '').trim();
-      while (true) {
-        const { done, value } = await reader.read(); if (done) break;
-        const text = decoder.decode(value, { stream: true });
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          if (ch === '"') inQuotes = !inQuotes;
-          else if (ch === ',' && !inQuotes) { curRow.push(curField); curField = ''; }
-          else if ((ch === '\n' || ch === '\r') && !inQuotes) {
-            if (ch === '\r' && text[i + 1] === '\n') i++;
-            curRow.push(curField); curField = ''; onRow(curRow.map(clean)); curRow = [];
-          } else curField += ch;
-        }
+function renderDailyComboChart(rows) {
+  const byDate = {};
+  rows.forEach(r => {
+    if (!r.date) return;
+    if (!byDate[r.date]) byDate[r.date] = { count: 0, techs: new Set() };
+    byDate[r.date].count++;
+    if (r.technician) byDate[r.date].techs.add(r.technician);
+  });
+  const dates = Object.keys(byDate).sort().slice(-30);
+  const counts = dates.map(d => byDate[d].count);
+  const techCounts = dates.map(d => byDate[d].techs.size);
+
+  const ctx = document.getElementById('dailyComboChart');
+  if (dailyCombo) dailyCombo.destroy();
+  dailyCombo = new Chart(ctx, {
+    data: {
+      labels: dates.map(d => d.slice(5)),
+      datasets: [
+        { type: 'bar', label: 'Daily Issued Meters', data: counts, backgroundColor: '#4f46e5', borderRadius: 4, yAxisID: 'y' },
+        { type: 'line', label: 'Active Technicians', data: techCounts, borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } }, datalabels: { display: false } },
+      scales: {
+        y: { beginAtZero: true, position: 'left', ticks: { font: { size: 10 } } },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } }
       }
-      if (curField.length > 0 || curRow.length > 0) { curRow.push(curField); onRow(curRow.map(clean)); }
+    }
+  });
+}
+
+function renderDivisionSummary(rows) {
+  const map = {};
+  rows.forEach(r => {
+    const d = r.division || 'Unassigned';
+    if (!map[d]) map[d] = { issued: 0, inst: 0, pend: 0, ret: 0 };
+    map[d].issued++;
+    const st = r.status.toLowerCase();
+    if (st === 'installed') map[d].inst++;
+    else if (st.includes('return')) map[d].ret++;
+    else map[d].pend++;
+  });
+  document.getElementById('divSummaryBody').innerHTML = Object.entries(map).sort().map(([div, s]) => {
+    const pct = s.issued ? ((s.inst / s.issued) * 100).toFixed(1) : '0.0';
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-4 py-2.5 font-bold text-slate-800">${div}</td>
+      <td class="px-4 py-2.5 text-right font-semibold">${s.issued}</td>
+      <td class="px-4 py-2.5 text-right text-emerald-600 font-bold">${s.inst}</td>
+      <td class="px-4 py-2.5 text-right text-amber-600 font-semibold">${s.pend}</td>
+      <td class="px-4 py-2.5 text-right text-indigo-600 font-semibold">${s.ret}</td>
+      <td class="px-4 py-2.5 text-right font-bold">${pct}%</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400">No records</td></tr>';
+}
+
+function renderTechProgress(rows) {
+  const now = Date.now();
+  const sevenDaysMs = 7 * 86400000;
+  const map = {};
+  rows.forEach(r => {
+    const t = r.technician || 'Unknown';
+    if (!map[t]) map[t] = { total: 0, inst: 0, pend: 0, aged7: 0, div: r.division };
+    map[t].total++;
+    const st = r.status.toLowerCase();
+    if (st === 'installed') map[t].inst++;
+    else if (!st.includes('return')) {
+      map[t].pend++;
+      if (r.date && (now - new Date(r.date).getTime()) > sevenDaysMs) map[t].aged7++;
+    }
+  });
+
+  document.getElementById('techProgressList').innerHTML = Object.entries(map)
+    .sort((a, b) => b[1].pend - a[1].pend)
+    .map(([tech, s]) => {
+      const pct = s.total ? Math.round((s.inst / s.total) * 100) : 0;
+      const badge = s.aged7 > 0
+        ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">⚠️ ${s.aged7} (7+ days pending)</span>`
+        : '';
+      return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+        <div class="flex justify-between items-center gap-1">
+          <div class="font-bold text-xs text-slate-800 truncate">${tech} <span class="text-[10px] font-normal text-slate-500">(${s.div || '-'})</span></div>
+          ${badge}
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+          <div class="bg-emerald-500 h-2 rounded-full" style="width:${pct}%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-600">
+          <span>Installed: <b>${s.inst}</b> / ${s.total} (${pct}%)</span>
+          <span>Field Stock: <b class="text-amber-700">${s.pend}</b></span>
+        </div>
+      </div>`;
+    }).join('') || '<div class="text-xs text-slate-400">No technician data available.</div>';
+}
+
+function renderMeterTable() {
+  const q = document.getElementById('dashSearchInput').value.trim().toLowerCase();
+  const list = q ? filteredMeters.filter(m =>
+    m.serial.toLowerCase().includes(q) ||
+    m.consumerNo.toLowerCase().includes(q) ||
+    m.technician.toLowerCase().includes(q) ||
+    m.di.toLowerCase().includes(q)
+  ) : filteredMeters;
+
+  document.getElementById('filteredCount').textContent = list.length;
+  document.getElementById('meterTableBody').innerHTML = list.slice(0, 300).map(m => {
+    const st = m.status.toLowerCase();
+    const cls = st === 'installed' ? 'bg-emerald-100 text-emerald-700'
+      : st.includes('return') ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-800';
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-3 py-2 whitespace-nowrap">${m.date}</td>
+      <td class="px-3 py-2 font-mono font-bold text-slate-800">${m.serial}</td>
+      <td class="px-3 py-2">${m.division}</td>
+      <td class="px-3 py-2">${m.technician}</td>
+      <td class="px-3 py-2">${m.di}</td>
+      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}">${m.status}</span></td>
+      <td class="px-3 py-2 font-mono">${m.consumerNo || '-'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-400">No matching records</td></tr>';
+}
+
+function exportDashboardCsv() {
+  const q = document.getElementById('dashSearchInput').value.trim().toLowerCase();
+  const list = q ? filteredMeters.filter(m =>
+    m.serial.toLowerCase().includes(q) || m.consumerNo.toLowerCase().includes(q) ||
+    m.technician.toLowerCase().includes(q) || m.di.toLowerCase().includes(q)
+  ) : filteredMeters;
+
+  const headers = ['Date', 'Serial', 'Division', 'Technician', 'DI', 'Status', 'ConsumerNo'];
+  const csv = [headers.join(',')].concat(list.map(m =>
+    [m.date, m.serial, m.division, m.technician, m.di, m.status, m.consumerNo]
+      .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')
+  )).join('\n');
+
+  downloadBlob(csv, `Meter_Report_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+}
+
+// --- WH CSV / HTML STREAM PARSER & FAST UPLOAD ---
+async function handleWhFileUpload(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const box = document.getElementById('whProgressBox');
+  const lbl = document.getElementById('whProgressLabel');
+  const pctEl = document.getElementById('whProgressPct');
+  const bar = document.getElementById('whProgressBar');
+  box.style.display = 'block';
+
+  const issuedMap = new Map();
+  allMeters.forEach(m => { if (m.serial) issuedMap.set(m.serial.toUpperCase(), m); });
+
+  const updates = [];
+  let processedBytes = 0;
+
+  await streamParseTableRows(file, (cells, bytesRead) => {
+    processedBytes = bytesRead;
+    if (file.size) {
+      const p = Math.min(95, Math.round((processedBytes / file.size) * 100));
+      pctEl.textContent = p + '%';
+      bar.style.width = p + '%';
+    }
+    let matchedSerial = null, consumerNo = '', isInstalled = false;
+    for (let i = 0; i < cells.length; i++) {
+      const val = cells[i].trim();
+      if (!val) continue;
+      const up = val.toUpperCase();
+      if (!matchedSerial && issuedMap.has(up)) matchedSerial = issuedMap.get(up).serial;
+      if (/^\d{9,13}$/.test(val) && (!matchedSerial || val !== matchedSerial)) consumerNo = val;
+      if (/^(INSTALLED|COMMISSIONED|ACTIVE|YES)$/i.test(val)) isInstalled = true;
+    }
+    if (matchedSerial) {
+      updates.push({
+        serial: matchedSerial,
+        status: isInstalled ? 'Installed' : 'Not Installed',
+        consumerNo
+      });
+    }
+  });
+
+  lbl.textContent = `Matched ${updates.length} meters. Syncing to server...`;
+  pctEl.textContent = '98%';
+  bar.style.width = '98%';
+
+  try {
+    const CHUNK = 500;
+    for (let i = 0; i < updates.length; i += CHUNK) {
+      await callBackend({
+        action: 'updateWhStatus',
+        username: currentUser.username,
+        records: updates.slice(i, i + CHUNK)
+      });
+    }
+    lbl.textContent = `Completed! Synced ${updates.length} matched warehouse records.`;
+    pctEl.textContent = '100%';
+    bar.style.width = '100%';
+    await fetchDashboardData();
+  } catch (e) {
+    lbl.textContent = "Error syncing WH updates.";
+  } finally {
+    ev.target.value = '';
+  }
+}
+
+async function streamParseTableRows(file, onRow) {
+  const reader = file.stream().getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let bytesRead = 0;
+  let isHtml = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      bytesRead += value.byteLength;
+      buffer += decoder.decode(value, { stream: !done });
+    }
+    if (isHtml === null && buffer.length > 20) {
+      isHtml = /<html|<table|<tr/i.test(buffer.slice(0, 1000));
     }
 
-    // WH REPORT FAST SYNC (STATUS + CONSUMER NO)
-    $('whCsvInput').addEventListener('change', async function(e) {
-      const file = e.target.files[0]; if (!file) return;
-      const sess = getSession(); if (!sess || String(sess.role || "").toLowerCase() !== "admin") { e.target.value = ''; return; }
-      const btnTxt = $('whUploadBtnText'); btnTxt.innerText = "⏳ Reading WH...";
-      try {
-        if (!adminSheetRecords.length) await loadDashboardData(true);
-        const trackedSerials = new Set(adminSheetRecords.map(r => r.serial.toUpperCase()));
-        let headerDone = false, serialCol = -1, statusCol = -1, consumerCol = -1;
-        const updatesMap = new Map();
+    if (isHtml) {
+      let trEnd;
+      while ((trEnd = buffer.search(/<\/tr>/i)) !== -1) {
+        const trStart = buffer.search(/<tr[^>]*>/i);
+        const chunk = buffer.slice(trStart >= 0 ? trStart : 0, trEnd + 5);
+        buffer = buffer.slice(trEnd + 5);
+        const cells = [];
+        const tdRe = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+        let m;
+        while ((m = tdRe.exec(chunk)) !== null) {
+          cells.push(m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').trim());
+        }
+        if (cells.length) onRow(cells, bytesRead);
+      }
+    } else {
+      let nl;
+      while ((nl = buffer.indexOf('\n')) !== -1) {
+        const line = buffer.slice(0, nl).replace(/\r$/, '');
+        buffer = buffer.slice(nl + 1);
+        if (line.trim()) onRow(parseCsvLine(line), bytesRead);
+      }
+    }
+    if (done) {
+      if (buffer.trim() && !isHtml) onRow(parseCsvLine(buffer), bytesRead);
+      break;
+    }
+  }
+}
 
-        const handleWhRow = row => {
-          if (!row || row.length < 2) return;
-          if (!headerDone) {
-            headerDone = true;
-            row.forEach((h, idx) => {
-              const hl = String(h || "").toLowerCase().trim();
-              if (serialCol === -1 && ((hl.includes("meter") && (hl.includes("serial") || hl.includes("no") || hl.includes("number"))) || hl === "new meter" || hl === "new meter no")) serialCol = idx;
-              if (statusCol === -1 && (hl.includes("install") || hl.includes("status") || hl === "mi status")) statusCol = idx;
-              if (consumerCol === -1 && (hl.includes("consumer") && (hl.includes("id") || hl.includes("no") || hl.includes("number") || hl.includes("acc")))) consumerCol = idx;
-            });
-            if (serialCol === -1 && row.length > 75) serialCol = 75;
-            if (consumerCol === -1 && row.length > 19) consumerCol = 19;
-            if (statusCol === -1 && row.length > 134) statusCol = 134;
-            if (serialCol === -1) serialCol = 0;
-            if (statusCol === -1) statusCol = 1;
-            if (consumerCol === -1 && row.length > 2) consumerCol = 2;
-            return;
-          }
-          const rawSerial = String(row[serialCol] || "").trim().toUpperCase();
-          if (!rawSerial || !trackedSerials.has(rawSerial)) return;
-          const rawStatus = String(row[statusCol] || "").trim(), rawConsumer = consumerCol >= 0 ? String(row[consumerCol] || "").trim() : "";
-          const stLow = rawStatus.toLowerCase();
-          const isInstalled = stLow !== "" && stLow !== "not installed" && stLow !== "pending" && stLow !== "uninstalled" && stLow !== "returned to warehouse";
-          updatesMap.set(rawSerial, { serial: rawSerial, status: isInstalled ? "Installed" : "Not Installed", consumerNo: isInstalled ? rawConsumer : "" });
-        };
+function parseCsvLine(line) {
+  const res = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) {
+      res.push(cur); cur = '';
+    } else cur += c;
+  }
+  res.push(cur);
+  return res;
+}
 
-        const isHtml = file.name.toLowerCase().endsWith(".html") || file.name.toLowerCase().endsWith(".htm");
-        if (isHtml) await parseHtmlTableStream(file, handleWhRow); else await parseCsvStream(file, handleWhRow);
+// --- ISSUE / RETURN SCANNER ---
+function setScanMode(mode) {
+  scanMode = mode;
+  const isIssue = mode === 'ISSUE';
+  document.getElementById('modeIssueBtn').className = isIssue
+    ? 'py-2.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-xs'
+    : 'py-2.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600';
+  document.getElementById('modeReturnBtn').className = !isIssue
+    ? 'py-2.5 rounded-xl text-xs font-bold transition bg-amber-600 text-white shadow-xs'
+    : 'py-2.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600';
 
-        const updates = Array.from(updatesMap.values());
-        if (!updates.length) { alert("No matching issued meters found in this WH report."); return; }
+  document.getElementById('scanDateLabel').textContent = isIssue ? 'Date of Issue' : 'Date of Return';
+  document.getElementById('wrapDivision').style.display = isIssue ? 'block' : 'none';
+  document.getElementById('wrapDi').style.display = isIssue ? 'block' : 'none';
+  document.getElementById('wrapTech').style.display = isIssue ? 'block' : 'none';
+}
 
-        btnTxt.innerText = `⏳ Updating (${updates.length})...`;
-        const res = await apiCall({ action: "updateWhStatus", adminUser: sess.username, adminPass: sess.password, updates });
-        if (!res.ok) { alert(res.error || "WH update failed."); return; }
-        await loadDashboardData(false);
-        alert(`✅ WH Report Synced!\n\n• Installed & Consumer No Updated: ${res.updatedCount}\n• Returned to Warehouse Preserved: ${res.preservedReturnCount}`);
-      } catch (err) { alert("WH Upload Error: " + err.message); } finally { btnTxt.innerText = "Upload WH CSV"; e.target.value = ''; }
+function parseSmartMeterQr(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+  // BENTEC / Kimbal / Avon / AEW structured or delimited QR extraction
+  const patterns = [
+    /(?:SR\.?\s*NO|SERIAL|METER\s*NO|S\/N)\s*[:=\-]\s*([A-Z0-9\-]{6,22})/i,
+    /\b((?:BNT|KMB|AVN|AEW|LN|GEN|HPL)[A-Z0-9]{5,18})\b/i,
+    /\b([A-Z]{2,4}\d{6,14})\b/i,
+    /\b(\d{7,14})\b/
+  ];
+  for (const re of patterns) {
+    const m = txt.match(re);
+    if (m && m[1]) return m[1].trim();
+  }
+  const parts = txt.split(/[,;|\/\s]+/).filter(Boolean);
+  return parts[0] || txt;
+}
+
+function showScanFeedback(msg, ok) {
+  const el = document.getElementById('scanFeedback');
+  el.textContent = msg;
+  el.className = ok
+    ? 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200'
+    : 'p-2.5 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+  el.style.display = 'block';
+}
+
+function addMeterToBatch(rawCode) {
+  const serial = parseSmartMeterQr(rawCode);
+  if (!serial) return;
+
+  const date = document.getElementById('scanDate').value;
+  const division = document.getElementById('scanDivision').value.trim();
+  const di = document.getElementById('scanDi').value.trim();
+  const technician = document.getElementById('scanTech').value.trim();
+
+  if (!date) return showScanFeedback("Select date first.", false);
+
+  if (scanMode === 'ISSUE') {
+    if (!division || !di || !technician) {
+      return showScanFeedback("Fill Division, DI Number, and Technician Name first.", false);
+    }
+    if (currentUser.role === 'Division Incharge') {
+      const allowed = (currentUser.allowedDivisions || []).map(d => d.toLowerCase());
+      if (!allowed.includes(division.toLowerCase())) {
+        return showScanFeedback(`Division "${division}" is not assigned to your account.`, false);
+      }
+    }
+    // Block re-issue if meter exists and is NOT Returned to Warehouse
+    const existing = allMeters.find(m => m.serial.toLowerCase() === serial.toLowerCase());
+    if (existing && !existing.status.toLowerCase().includes('return')) {
+      return showScanFeedback(`Blocked: ${serial} is already "${existing.status}" (with ${existing.technician || 'Field'}). Must be Returned to Warehouse before re-issue.`, false);
+    }
+  }
+
+  if (stagedBatch.some(item => item.serial.toLowerCase() === serial.toLowerCase())) {
+    return showScanFeedback(`Duplicate in current batch: ${serial}`, false);
+  }
+
+  stagedBatch.unshift({
+    serial,
+    mode: scanMode,
+    date,
+    division: scanMode === 'ISSUE' ? division : '',
+    di: scanMode === 'ISSUE' ? di : '',
+    technician: scanMode === 'ISSUE' ? technician : '',
+    status: scanMode === 'ISSUE' ? 'Issued' : 'Returned to Warehouse'
+  });
+
+  showScanFeedback(`Added ${serial} (${scanMode === 'ISSUE' ? 'Issue' : 'Return'})`, true);
+  renderBatchList();
+}
+
+function handleManualSerial() {
+  const inp = document.getElementById('manualSerialInput');
+  if (!inp.value.trim()) return;
+  addMeterToBatch(inp.value);
+  inp.value = '';
+}
+
+function renderBatchList() {
+  document.getElementById('batchCount').textContent = stagedBatch.length;
+  document.getElementById('batchList').innerHTML = stagedBatch.map((b, idx) => `
+    <div class="py-2 flex items-center justify-between gap-2">
+      <div>
+        <span class="font-mono font-bold text-slate-800">${b.serial}</span>
+        <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${b.mode === 'ISSUE' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-800'}">${b.status}</span>
+        <div class="text-[11px] text-slate-500">${b.date}${b.mode === 'ISSUE' ? ` • ${b.division} • DI: ${b.di} • ${b.technician}` : ''}</div>
+      </div>
+      <button onclick="stagedBatch.splice(${idx},1);renderBatchList();" class="text-red-500 hover:text-red-700 font-bold px-2">✕</button>
+    </div>
+  `).join('') || '<div class="py-4 text-center text-slate-400">No meters scanned in batch yet.</div>';
+}
+
+function clearScanBatch() {
+  stagedBatch = [];
+  renderBatchList();
+}
+
+async function syncMeterBatch() {
+  if (!stagedBatch.length) return showScanFeedback("Batch is empty.", false);
+  const btn = document.getElementById('btnSyncBatch');
+  btn.disabled = true; btn.textContent = "Syncing...";
+  try {
+    const resp = await callBackend({
+      action: 'syncMeters',
+      username: currentUser.username,
+      mode: scanMode,
+      records: stagedBatch
     });
-
-    // DASHBOARD METRICS, CHARTS, AGING & SEARCH
-    function parseRecordDateToISO(dtStr) {
-      const s = String(dtStr || "").trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const m = s.match(/^(\d{2})-(\d{2})-(\d{2,4})$/);
-      return m ? `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2]}-${m[1]}` : "";
+    if (resp && resp.success) {
+      showScanFeedback(`Synced ${stagedBatch.length} meters successfully!`, true);
+      stagedBatch = [];
+      renderBatchList();
+      await fetchDashboardData();
+    } else {
+      showScanFeedback((resp && resp.message) || "Sync failed.", false);
     }
+  } catch (e) {
+    showScanFeedback("Network error during sync.", false);
+  } finally {
+    btn.disabled = false; btn.textContent = "☁️ Sync to Sheet";
+  }
+}
 
-    function getPendingDays(dtStr) {
-      const iso =
+async function toggleScannerCamera() {
+  if (camActive) {
+    await stopAllCameras();
+    return;
+  }
+  document.getElementById('readerWrap').style.display = 'block';
+  document.getElementById('camHwControls').style.display = 'flex';
+  document.getElementById('btnToggleCam').textContent = '⏹ Stop Camera';
+  html5Qr = new Html5Qrcode("reader");
+  let lastScanAt = 0, lastText = '';
+
+  try {
+    await html5Qr.start(
+      { facingMode: "environment" },
+      { fps: 6, qrbox: { width: 240, height: 160 }, videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" } },
+      (decodedText) => {
+        const now = Date.now();
+        if (now - lastScanAt < 160) return;
+        if (decodedText === lastText && now - lastScanAt < 2000) return;
+        lastScanAt = now; lastText = decodedText;
+        addMeterToBatch(decodedText);
+        if (document.getElementById('scanSpeedMode').value === 'SINGLE') stopAllCameras();
+      }
+    );
+    camActive = true;
+  } catch (e) {
+    showScanFeedback("Camera permission denied or unavailable.", false);
+    await stopAllCameras();
+  }
+}
+
+async function toggleTorch() {
+  if (!html5Qr || !camActive) return;
+  try {
+    torchOn = !torchOn;
+    await html5Qr.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+  } catch {}
+}
+
+async function setCameraZoom(val) {
+  if (!html5Qr || !camActive) return;
+  try {
+    await html5Qr.applyVideoConstraints({ advanced: [{ zoom: Number(val) }] });
+  } catch {}
+}
+
+async function stopAllCameras() {
+  if (html5Qr && camActive) {
+    try { await html5Qr.stop(); html5Qr.clear(); } catch {}
+  }
+  if (qcQr && qcCamActive) {
+    try { await qcQr.stop(); qcQr.clear(); } catch {}
+  }
+  camActive = false; qcCamActive = false; torchOn = false;
+  document.getElementById('readerWrap').style.display = 'none';
+  document.getElementById('camHwControls').style.display = 'none';
+  document.getElementById('btnToggleCam').textContent = '📷 Start Camera';
+  document.getElementById('qcReaderWrap').style.display = 'none';
+  document.getElementById('btnToggleQcCam').textContent = '📷 QC Scanner';
+}
+
+// --- OFFLINE QC ENGINE (INDEXEDDB + GZIP STREAM + CLOUD SYNC) ---
+function initQcIndexedDb() {
+  const req = indexedDB.open(QC_DB_NAME, 1);
+  req.onupgradeneeded = (e) => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains('meters')) {
+      const store = db.createObjectStore('meters', { keyPath: 'serial' });
+      store.createIndex('consumer', 'consumer', { unique: false });
+    }
+    if (!db.objectStoreNames.contains('meta')) {
+      db.createObjectStore('meta', { keyPath: 'key' });
+    }
+  };
+  req.onsuccess = (e) => {
+    qcDb = e.target.result;
+    refreshQcStatsAndChart();
+  };
+}
+
+function getQcMeta(key) {
+  return new Promise(resolve => {
+    if (!qcDb) return resolve(null);
+    const tx = qcDb.transaction('meta', 'readonly');
+    const req = tx.objectStore('meta').get(key);
+    req.onsuccess = () => resolve(req.result ? req.result.value : null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+function setQcMeta(key, value) {
+  return new Promise(resolve => {
+    const tx = qcDb.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({ key, value });
+    tx.oncomplete = resolve;
+  });
+}
+
+function putQcRecordsBatch(records) {
+  return new Promise((resolve, reject) => {
+    const tx = qcDb.transaction('meters', 'readwrite');
+    const store = tx.objectStore('meters');
+    records.forEach(r => store.put(r));
+    tx.oncomplete = resolve;
+    tx.onerror = reject;
+  });
+}
+
+function clearQcStore() {
+  return new Promise(resolve => {
+    const tx = qcDb.transaction('meters', 'readwrite');
+    tx.objectStore('meters').clear();
+    tx.oncomplete = resolve;
+  });
+}
+
+function mapQcCols(cells) {
+  const picked = QC_REQUIRED_COLS.map(idx => (cells[idx] || '').trim());
+  const serial = picked[0] || picked[1] || '';
+  const consumer = picked[2] || '';
+  const rawJoined = picked.join(' | ');
+  let stage = 'Pending@QC Contractor';
+  if (/approv/i.test(rawJoined)) stage = 'Approved';
+  else if (/discom/i.test(rawJoined)) stage = 'Pending@Discom';
+  else if (/intellismart/i.test(rawJoined)) stage = 'Pending@Intellismart';
+
+  const rejection = picked.slice(6).filter(Boolean).join(' ; ');
+  return { serial: serial.toUpperCase(), consumer, stage, rejection, cols: picked };
+}
+
+function promptQcAdminUpload() {
+  const key = prompt("Enter Admin QC Upload Key:");
+  if (key !== QC_ADMIN_KEY) return alert("Invalid QC Admin Key.");
+  document.getElementById('qcAdminFileInput').click();
+}
+
+async function handleQcAdminFile(ev) {
+  const file = ev.target.files[0];
+  if (!file || !qcDb) return;
+  const box = document.getElementById('qcProgressBox');
+  const lbl = document.getElementById('qcProgressLabel');
+  const pctEl = document.getElementById('qcProgressPct');
+  const bar = document.getElementById('qcProgressBar');
+  box.style.display = 'block';
+  lbl.textContent = "Clearing old QC store & parsing file...";
+
+  await clearQcStore();
+  let batch = [], total = 0, headerSkipped = false;
+
+  await streamParseTableRows(file, async (cells, bytesRead) => {
+    if (!headerSkipped) { headerSkipped = true; return; }
+    const rec = mapQcCols(cells);
+    if (!rec.serial) return;
+    batch.push(rec);
+    total++;
+    if (batch.length >= 1000) {
+      const toWrite = batch; batch = [];
+      await putQcRecordsBatch(toWrite);
+      const p = file.size ? Math.min(90, Math.round((bytesRead / file.size) * 90)) : 50;
+      pctEl.textContent = p + '%'; bar.style.width = p + '%';
+      lbl.textContent = `Indexed ${total.toLocaleString('en-IN')} QC records locally...`;
+    }
+  });
+
+  if (batch.length) await putQcRecordsBatch(batch);
+  const version = String(Date.now());
+  await setQcMeta('version', version);
+
+  if (QC_DRIVE_SCRIPT_URL && !QC_DRIVE_SCRIPT_URL.includes('PASTE_YOUR')) {
+    lbl.textContent = "Compressing (Gzip) & uploading to Drive...";
+    pctEl.textContent = '95%'; bar.style.width = '95%';
+    try {
+      const allRecs = await getAllQcRecords();
+      const jsonBlob = new Blob([JSON.stringify({ version, records: allRecs })], { type: 'application/json' });
+      const cs = new CompressionStream('gzip');
+      const compressedStream = jsonBlob.stream().pipeThrough(cs);
+      const gzBuf = await new Response(compressedStream).arrayBuffer();
+      const b64 = arrayBufferToBase64(gzBuf);
+      await fetch(QC_DRIVE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'uploadQcGzip', key: QC_ADMIN_KEY, version, payload: b64 })
+      });
+    } catch (e) {
+      console.warn("Drive upload skipped/failed:", e);
+    }
+  }
+
+  lbl.textContent = `Offline QC DB ready (${total.toLocaleString('en-IN')} records, v${version}).`;
+  pctEl.textContent = '100%'; bar.style.width = '100%';
+  ev.target.value = '';
+  refreshQcStatsAndChart();
+}
+
+async function syncQcFromCloud() {
+  if (!QC_DRIVE_SCRIPT_URL || QC_DRIVE_SCRIPT_URL.includes('PASTE_YOUR')) {
+    return alert("Configure QC_DRIVE_SCRIPT_URL first or use Admin Upload.");
+  }
+  const box = document.getElementById('qcProgressBox');
+  const lbl = document.getElementById('qcProgressLabel');
+  const pctEl = document.getElementById('qcProgressPct');
+  const bar = document.getElementById('qcProgressBar');
+  box.style.display = 'block';
+  lbl.textContent = "Checking Drive QC version...";
+  pctEl.textContent = '20%'; bar.style.width = '20%';
+
+  try {
+    const localVer = await getQcMeta('version');
+    const verRes = await fetch(`${QC_DRIVE_SCRIPT_URL}?action=getVersion`).then(r => r.json());
+    if (verRes.version && verRes.version === localVer) {
+      lbl.textContent = `Already up to date (v${localVer}).`;
+      pctEl.textContent = '100%'; bar.style.width = '100%';
+      return;
+    }
+    lbl.textContent = "Downloading Gzip QC bundle...";
+    pctEl.textContent = '50%'; bar.style.width = '50%';
+    const dataRes = await fetch(`${QC_DRIVE_SCRIPT_URL}?action=downloadQcGzip`).then(r => r.json());
+    const bin = base64ToArrayBuffer(dataRes.payload);
+    const ds = new DecompressionStream('gzip');
+    const decompressed = await new Response(new Blob([bin]).stream().pipeThrough(ds)).json();
+
+    await clearQcStore();
+    const recs = decompressed.records || [];
+    for (let i = 0; i < recs.length; i += 2000) {
+      await putQcRecordsBatch(recs.slice(i, i + 2000));
+    }
+    await setQcMeta('version', decompressed.version || verRes.version);
+    lbl.textContent = `Synced ${recs.length.toLocaleString('en-IN')} QC records!`;
+    pctEl.textContent = '100%'; bar.style.width = '100%';
+    refreshQcStatsAndChart();
+  } catch (e) {
+    lbl.textContent = "Cloud sync failed.";
+  }
+}
+
+function getAllQcRecords() {
+  return new Promise(resolve => {
+    if (!qcDb) return resolve([]);
+    const tx = qcDb.transaction('meters', 'readonly');
+    const req = tx.objectStore('meters').getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+}
+
+async function refreshQcStatsAndChart() {
+  const recs = await getAllQcRecords();
+  const ver = await getQcMeta('version');
+  document.getElementById('qcDbStatus').textContent = `Local IndexedDB: ${recs.length.toLocaleString('en-IN')} records${ver ? ' • Version ' + ver : ''}`;
+
+  const counts = { 'Approved': 0, 'Pending@Discom': 0, 'Pending@Intellismart': 0, 'Pending@QC Contractor': 0 };
+  recs.forEach(r => { if (counts[r.stage] !== undefined) counts[r.stage]++; else counts['Pending@QC Contractor']++; });
+
+  const ctx = document.getElementById('qcPendencyChart');
+  if (qcDonut) qcDonut.destroy();
+  qcDonut = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(counts),
+      datasets: [{ data: Object.values(counts), backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'] }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { color: '#fff', font: { weight: 'bold', size: 10 }, formatter: v => v > 0 ? v : '' }
+      }
+    }
+  });
+
+  document.getElementById('qcStatsGrid').innerHTML = Object.entries(counts).map(([k, v]) => `
+    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex justify-between">
+      <span class="text-slate-600 truncate">${k}</span>
+      <b class="text-slate-900">${v.toLocaleString('en-IN')}</b>
+    </div>
+  `).join('');
+}
+
+async function lookupQcMeter(rawInput) {
+  const q = parseSmartMeterQr(rawInput || document.getElementById('qcManualInput').value).toUpperCase();
+  document.getElementById('qcManualInput').value = '';
+  if (!q || !qcDb) return;
+
+  const rec = await new Promise(resolve => {
+    const tx = qcDb.transaction('meters', 'readonly');
+    const store = tx.objectStore('meters');
+    const req = store.get(q);
+    req.onsuccess = () => {
+      if (req.result) return resolve(req.result);
+      const idxReq = store.index('consumer').get(q);
+      idxReq.onsuccess = () => resolve(idxReq.result || null);
+    };
+  });
+
+  const card = document.getElementById('qcResultCard');
+  card.style.display = 'block';
+
+  if (!rec) {
+    card.className = 'p-4 rounded-xl border border-red-200 bg-red-50 text-xs space-y-1';
+    card.innerHTML = `<div class="font-bold text-red-700">❌ Not Found in Offline QC Database: ${q}</div>`;
+    return;
+  }
+
+  const isApp = rec.stage === 'Approved';
+  card.className = isApp
+    ? 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-xs space-y-1.5'
+    : 'p-4 rounded-xl border border-amber-300 bg-amber-50 text-xs space-y-1.5';
+
+  card.innerHTML = `
+    <div class="flex justify-between items-center">
+      <span class="font-mono font-extrabold text-sm text-slate-900">${rec.serial}</span>
+      <span class="px-2.5 py-0.5 rounded-full font-bold ${isApp ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'}">${rec.stage}</span>
+    </div>
+    <div class="text-slate-700">Consumer No: <b>${rec.consumer || '-'}</b></div>
+    <div class="p-2.5 rounded-lg bg-white border border-slate-200 text-slate-700">
+      <div class="font-bold text-[11px] uppercase text-slate-500 mb-0.5">Rejection Details / QC Remarks</div>
+      <div>${rec.rejection || 'No rejection remarks recorded.'}</div>
+    </div>
+  `;
+
+  if (!qcScannedLog.some(x => x.serial === rec.serial)) {
+    qcScannedLog.unshift(rec);
+    renderQcLog();
+  }
+}
+
+function renderQcLog() {
+  document.getElementById('qcLogCount').textContent = qcScannedLog.length;
+  document.getElementById('qcScannedBody').innerHTML = qcScannedLog.map(r => `
+    <tr>
+      <td class="px-3 py-2 font-mono font-bold">${r.serial}</td>
+      <td class="px-3 py-2 font-mono">${r.consumer || '-'}</td>
+      <td class="px-3 py-2 font-bold">${r.stage}</td>
+      <td class="px-3 py-2 text-slate-600">${r.rejection || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function clearQcLog() { qcScannedLog = []; renderQcLog(); }
+
+function exportQcScannedCsv() {
+  const csv = ['Serial,Consumer,QC_Stage,Rejection_Remarks'].concat(
+    qcScannedLog.map(r => [r.serial, r.consumer, r.stage, r.rejection].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','))
+  ).join('\n');
+  downloadBlob(csv, `QC_Scanned_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+}
+
+async function toggleQcCamera() {
+  if (qcCamActive) { await stopAllCameras(); return; }
+  document.getElementById('qcReaderWrap').style.display = 'block';
+  document.getElementById('btnToggleQcCam').textContent = '⏹ Stop QC Scanner';
+  qcQr = new Html5Qrcode("qcReader");
+  let lastAt = 0;
+  try {
+    await qcQr.start(
+      { facingMode: "environment" },
+      { fps: 6, qrbox: { width: 240, height: 150 } },
+      (txt) => {
+        if (Date.now() - lastAt < 300) return;
+        lastAt = Date.now();
+        lookupQcMeter(txt);
+        if (document.getElementById('qcScanMode').value === 'SINGLE') stopAllCameras();
+      }
+    );
+    qcCamActive = true;
+  } catch {
+    await stopAllCameras();
+  }
+}
+
+// --- ADMIN USERS MANAGEMENT ---
+async function openUsersModal() {
+  document.getElementById('usersModal').style.display = 'flex';
+  const allDivs = [...new Set(allMeters.map(m => m.division).filter(Boolean))].sort();
+  document.getElementById('uDivCheckboxes').innerHTML = allDivs.map(d => `
+    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 cursor-pointer">
+      <input type="checkbox" class="u-div-chk" value="${d}"> <span>${d}</span>
+    </label>
+  `).join('') || '<span class="text-slate-400">No divisions loaded yet</span>';
+
+  const resp = await callBackend({ action: 'getUsers', username: currentUser.username });
+  if (resp && resp.success) {
+    // Strictly hide Admin account from list
+    usersCache = (resp.users || []).filter(u => u.role !== 'Admin' && u.username.toLowerCase() !== 'admin');
+    renderUsersTable();
+  }
+}
+
+function closeUsersModal() { document.getElementById('usersModal').style.display = 'none'; }
+
+function toggleUserDivBoxes() {
+  const role = document.getElementById('uRole').value;
+  document.getElementById('uDivCheckboxesWrap').style.display = (role === 'Division Incharge') ? 'block' : 'none';
+}
+
+function resetUserForm() {
+  document.getElementById('uUsername').value = '';
+  document.getElementById('uPassword').value = '';
+  document.getElementById('uRole').value = 'Store Incharge';
+  document.querySelectorAll('.u-div-chk').forEach(c => c.checked = false);
+  toggleUserDivBoxes();
+}
+
+function editStaffUser(idx) {
+  const u = usersCache[idx];
+  if (!u) return;
+  document.getElementById('uUsername').value = u.username;
+  document.getElementById('uPassword').value = u.password || '';
+  document.getElementById('uRole').value = u.role;
+  toggleUserDivBoxes();
+  const set = new Set(u.allowedDivisions || []);
+  document.querySelectorAll('.u-div-chk').forEach(c => c.checked = set.has(c.value));
+}
+
+async function saveStaffUser() {
+  const username = document.getElementById('uUsername').value.trim();
+  const password = document.getElementById('uPassword').value.trim();
+  const role = document.getElementById('uRole').value;
+  if (!username || !password || role === 'Admin') return alert("Valid username, password, and non-Admin role required.");
+
+  const allowedDivisions = (role === 'Division Incharge')
+    ? [...document.querySelectorAll('.u-div-chk:checked')].map(c => c.value) : [];
+
+  const resp = await callBackend({
+    action: 'saveUser',
+    adminUser: currentUser.username,
+    user: { username, password, role, allowedDivisions }
+  });
+  if (resp && resp.success) {
+    resetUserForm();
+    openUsersModal();
+  }
+}
+
+async function deleteStaffUser(targetUser) {
+  if (!confirm(`Delete user "${targetUser}"?`)) return;
+  const resp = await callBackend({ action: 'deleteUser', adminUser: currentUser.username, targetUser });
+  if (resp && resp.success) openUsersModal();
+}
+
+function renderUsersTable() {
+  document.getElementById('usersTableBody').innerHTML = usersCache.map((u, i) => `
+    <tr>
+      <td class="px-3 py-2 font-bold">${u.username}</td>
+      <td class="px-3 py-2">${u.role}</td>
+      <td class="px-3 py-2">${(u.allowedDivisions || []).join(', ') || '-'}</td>
+      <td class="px-3 py-2 text-right space-x-2">
+        <button onclick="editStaffUser(${i})" class="text-indigo-600 font-bold">Edit</button>
+        <button onclick="deleteStaffUser('${u.username}')" class="text-red-600 font-bold">Delete</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No staff users found</td></tr>';
+}
+
+// --- UTILITIES ---
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function arrayBufferToBase64(buf) {
+  let bin = '';
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function base64ToArrayBuffer(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+window.addEventListener('DOMContentLoaded', restoreSession);
+</script>
+</body>
+</html>
