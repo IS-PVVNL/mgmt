@@ -389,7 +389,7 @@
     </main>
 
     <!-- ============================================================ -->
-    <!-- WORKSPACE 3: OFFLINE QC SCANNER (DRIVE SYNC + GZIP UPLOAD)   -->
+    <!-- WORKSPACE 3: OFFLINE QC SCANNER (UNIFIED APPS SCRIPT SYNC)   -->
     <!-- ============================================================ -->
     <section id="ws-qc" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
       <div id="qcStatusContainer" class="bg-slate-200/70 border border-slate-300 text-slate-700 text-xs px-3 py-2.5 rounded-xl space-y-2">
@@ -574,8 +574,6 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
-    // PASTE YOUR GOOGLE DRIVE MI REPORT APPS SCRIPT WEB APP URL BELOW
-    const MI_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyonGERRQPSYqL9IfnAz8qoBuhdDWSMXGOlgeT3dDD6bOL0j1LUG6KbEGrcud53Z5Co/exec";
 
     if (window.ChartDataLabels) Chart.register(ChartDataLabels);
 
@@ -1562,7 +1560,7 @@
     }
 
     // ============================================================
-    // OFFLINE QC SCANNER (GOOGLE DRIVE GZIP SYNC + .CSV/.HTML UPLOAD)
+    // OFFLINE QC SCANNER (UNIFIED APPS SCRIPT GZIP SYNC & UPLOAD)
     // ============================================================
     let qcDb = null;
     const QC_REQUIRED_INDICES = [4, 19, 20, 62, 64, 75, 133, 134, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152];
@@ -1694,10 +1692,8 @@
     }
 
     async function syncQcFromGoogleDrive() {
-      if (!MI_DRIVE_SCRIPT_URL || MI_DRIVE_SCRIPT_URL.includes("PASTE_YOUR")) {
-        alert("Configuration missing: Please paste your Google Drive Web App URL in MI_DRIVE_SCRIPT_URL.");
-        return;
-      }
+      const sess = getSession();
+      if (!sess) { logoutUser(true); return; }
       if (!qcDb) initQcDB();
 
       const statusBox = $('qcStatusContainer'), statusText = $('qcStatusText');
@@ -1715,8 +1711,8 @@
       progressCount.innerText = 'Checking server version...';
 
       try {
-        const verRes = await fetch(`${MI_DRIVE_SCRIPT_URL}?action=version`);
-        const verData = await verRes.json();
+        const verData = await apiCall({ action: "miVersion", username: sess.username, password: sess.password });
+        if (verData.expired) { logoutUser(true, verData.message); return; }
         const currentLocalVer = localStorage.getItem("lastSyncVersion") || "";
 
         if (verData.status === "ok" && verData.updatedAt && verData.updatedAt === currentLocalVer && verData.rowCount > 0) {
@@ -1730,8 +1726,8 @@
         progressPercent.innerText = '45%';
         progressCount.innerText = 'Downloading compressed MI data...';
 
-        const res = await fetch(`${MI_DRIVE_SCRIPT_URL}?action=fetch`);
-        const data = await res.json();
+        const data = await apiCall({ action: "miFetch", username: sess.username, password: sess.password });
+        if (data.expired) { logoutUser(true, data.message); return; }
 
         if (data.status !== "ok" || !data.gzBase64) {
           progressBox.classList.add('hidden');
@@ -1862,11 +1858,6 @@
         e.target.value = '';
         return;
       }
-      if (!MI_DRIVE_SCRIPT_URL || MI_DRIVE_SCRIPT_URL.includes("PASTE_YOUR")) {
-        alert("Configuration missing: Please paste your Google Drive Web App URL in MI_DRIVE_SCRIPT_URL.");
-        e.target.value = '';
-        return;
-      }
       if (!qcDb) initQcDB();
 
       const statusBox = $('qcStatusContainer'), statusText = $('qcStatusText');
@@ -1923,15 +1914,13 @@
         progressPercent.innerText = '75%';
         progressCount.innerText = `Uploading ${compressedMB} MB to Google Drive...`;
 
-        const resp = await fetch(MI_DRIVE_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            rowCount: allTrimmedRows.length,
-            gzBase64: gzBase64
-          })
+        const result = await apiCall({
+          action: "uploadMiReport",
+          adminUser: sess.username,
+          adminPass: sess.password,
+          rowCount: allTrimmedRows.length,
+          gzBase64: gzBase64
         });
-        const result = await resp.json();
         if (result.status !== "ok") throw new Error(result.message || "Google Drive upload failed");
 
         if (qcDb) {
