@@ -34,6 +34,7 @@
       position: absolute; top: 0; left: 4px; right: 4px; height: 2px;
       background: #22c55e; box-shadow: 0 0 8px #22c55e;
       animation: scanLaser 1.6s ease-in-out infinite alternate;
+      will-change: transform;
     }
   </style>
 </head>
@@ -173,7 +174,7 @@
         <button type="button" data-dtab="export" class="dtab-btn py-2 rounded-lg text-slate-600">📥 Export</button>
       </div>
 
-      <!-- SUB-TAB 1: DIVISION SUMMARY (ADMIN/MIS ONLY) + TECHNICIAN PROGRESS -->
+      <!-- SUB-TAB 1: DIVISION SUMMARY + TECHNICIAN PROGRESS -->
       <div id="dtab-tech" class="dtab-panel space-y-3.5">
         <div id="divSummaryCard" style="display: none;" class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
           <span class="text-xs font-bold text-blue-900 uppercase block">Division-Wise Summary</span>
@@ -388,24 +389,31 @@
     </main>
 
     <!-- ============================================================ -->
-    <!-- WORKSPACE 3: OFFLINE QC SCANNER + QC PENDENCY DONUT CHART     -->
+    <!-- WORKSPACE 3: OFFLINE QC SCANNER (DRIVE SYNC + GZIP UPLOAD)   -->
     <!-- ============================================================ -->
     <section id="ws-qc" style="display: none;" class="ws-panel max-w-md mx-auto p-3.5 space-y-3.5">
       <div id="qcStatusContainer" class="bg-slate-200/70 border border-slate-300 text-slate-700 text-xs px-3 py-2.5 rounded-xl space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span id="qcStatusText" class="font-semibold">⏳ Checking offline QC records...</span>
-          <label class="bg-blue-800 hover:bg-blue-700 text-white text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer font-bold shrink-0 shadow-sm active:scale-95">
-            📁 Select Discom CSV
-            <input type="file" id="qcCsvInput" accept=".csv, text/csv, text/plain, */*" class="hidden">
-          </label>
+          <span id="qcStatusText" class="font-semibold leading-snug">⏳ Checking offline QC records...</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="qcSyncCloudBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold shadow-sm active:scale-95 flex items-center gap-1">
+              <span>☁️</span>
+              <span>Sync</span>
+            </button>
+            <label id="qcAdminUploadWrapper" style="display: none;" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer font-bold shadow-sm active:scale-95 items-center gap-1">
+              <span>📤</span>
+              <span>Upload</span>
+              <input type="file" id="qcFileInput" accept=".csv,.html,.htm,text/csv,text/html" class="hidden">
+            </label>
+          </div>
         </div>
         <div id="qcProgressBox" class="hidden space-y-1">
           <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-            <div id="qcProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-100" style="width: 0%"></div>
+            <div id="qcProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
           </div>
           <div class="flex justify-between text-[11px] text-slate-600 font-semibold">
             <span id="qcProgressPercent">0%</span>
-            <span id="qcProgressCount">Processing records...</span>
+            <span id="qcProgressCount">Processing...</span>
           </div>
         </div>
       </div>
@@ -459,7 +467,7 @@
         </div>
 
         <button type="button" id="qcScanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow active:scale-95">
-          <span id="qcScanBtnText">📷 Open QC Scanner</span>
+          <span id="qcScanBtnText">📷 Open High-Speed QC Scanner</span>
         </button>
 
         <div class="flex gap-2">
@@ -505,7 +513,7 @@
       </div>
 
       <div id="qcNotFoundCard" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 text-center text-xs text-red-700 font-semibold">
-        No record found in uploaded Discom CSV!
+        No record found! Please verify the Barcode or Meter Number.
       </div>
     </section>
 
@@ -566,6 +574,9 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
+    // PASTE YOUR GOOGLE DRIVE MI REPORT APPS SCRIPT WEB APP URL BELOW
+    const MI_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyonGERRQPSYqL9IfnAz8qoBuhdDWSMXGOlgeT3dDD6bOL0j1LUG6KbEGrcud53Z5Co/exec";
+
     if (window.ChartDataLabels) Chart.register(ChartDataLabels);
 
     let audioCtx = null;
@@ -630,7 +641,7 @@
       } catch (e) {}
     }
 
-    // AUTHENTICATION & STRICT 4-ROLE WORKSPACE ROUTING
+    // AUTHENTICATION & STRICT ROLE WORKSPACE ROUTING
     window.handleLogin = async function() {
       const u = $('userInput').value.trim(), p = $('passInput').value.trim();
       const err = $('loginError'), btn = $('loginBtn');
@@ -693,6 +704,10 @@
       if (ws === "dashboard") {
         loadDashboardData();
       } else if (ws === "qc") {
+        const qcUploadWrap = $('qcAdminUploadWrapper');
+        if (qcUploadWrap) {
+          qcUploadWrap.style.display = role === "admin" ? "flex" : "none";
+        }
         initQcDB();
       } else if (ws === "issue") {
         loadDashboardData(true);
@@ -1207,7 +1222,7 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
-    // ADMIN USER & DIVISION ACCESS (ADMIN ACCOUNT HIDDEN)
+    // ADMIN USER & DIVISION ACCESS
     function resetUserForm() {
       $('userFormHeading').innerText = "Add New User or Update Access";
       $('admTargetUser').value = '';
@@ -1546,8 +1561,71 @@
       } catch (e) { alert("Network error while syncing."); } finally { btn.disabled = !issuedRecords.length; txt.innerText = "Update Sheet"; }
     }
 
-    // OFFLINE QC SCANNER + QC PENDENCY DONUT CHART
+    // ============================================================
+    // OFFLINE QC SCANNER (GOOGLE DRIVE GZIP SYNC + .CSV/.HTML UPLOAD)
+    // ============================================================
     let qcDb = null;
+    const QC_REQUIRED_INDICES = [4, 19, 20, 62, 64, 75, 133, 134, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152];
+    const QC_DEFAULT_TRIMMED_HEADERS = [
+      "Division", "Consumer ID", "Consumer Name", "Barcode", "Old Meter", "New Meter",
+      "Technician", "QC Status", "Contractor Reject", "Contractor Date", "Contractor By",
+      "IntelliSmart Reject", "IntelliSmart Date", "IntelliSmart By",
+      "Discom Reject", "Discom Date", "Discom By", "No Of Rejections"
+    ];
+
+    async function gzipStringToBase64(str) {
+      const stream = new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"));
+      const buf = await new Response(stream).arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let binary = "";
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      return btoa(binary);
+    }
+
+    async function gunzipBase64ToString(b64) {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return await new Response(stream).text();
+    }
+
+    function formatQcReadableDate(val) {
+      if (!val || val === '-' || String(val).toLowerCase() === 'null') return '';
+      const num = Number(val);
+      if (!isNaN(num) && num > 30000 && num < 60000) {
+        const d = new Date(Math.round((num - 25569) * 86400 * 1000));
+        return d.toLocaleDateString('en-GB');
+      }
+      return String(val).split('T')[0].split(' ')[0];
+    }
+
+    function buildQcRecordFromTrimmedRow(tRow) {
+      return {
+        division: tRow[0] || '',
+        consumerId: tRow[1] || '',
+        consumerName: tRow[2] || '',
+        barcode: (tRow[3] || '').toUpperCase(),
+        oldMeter: tRow[4] || '',
+        newMeter: (tRow[5] || '').toUpperCase(),
+        technician: tRow[6] || '',
+        qcStatus: tRow[7] || '',
+        contractorReject: tRow[8] || '',
+        contractorDate: formatQcReadableDate(tRow[9]),
+        contractorBy: tRow[10] || '',
+        intellismartReject: tRow[11] || '',
+        intellismartDate: formatQcReadableDate(tRow[12]),
+        intellismartBy: tRow[13] || '',
+        discomReject: tRow[14] || '',
+        discomDate: formatQcReadableDate(tRow[15]),
+        discomBy: tRow[16] || '',
+        noOfRejections: tRow[17] || '',
+        rawRow: tRow
+      };
+    }
 
     function setQcScanMode(mode) {
       qcScanMode = mode; localStorage.setItem("qcScanMode", mode);
@@ -1558,9 +1636,9 @@
 
     function initQcDB() {
       if (qcDb) { checkQcStoredCount(); updateQcScannedCountUI(); renderQcPendencyChart(); return; }
-      if (!window.indexedDB) return;
+      if (!window.indexedDB) { showQcNoDataBanner(); return; }
       try {
-        const req = indexedDB.open("MeterQCStore_LiveV4", 1);
+        const req = indexedDB.open("MeterQCStore_DriveFastV1", 1);
         req.onupgradeneeded = function(e) {
           const d = e.target.result;
           if (!d.objectStoreNames.contains("meters")) {
@@ -1578,7 +1656,8 @@
           updateQcScannedCountUI();
           renderQcPendencyChart();
         };
-      } catch (e) {}
+        req.onerror = () => showQcNoDataBanner();
+      } catch (e) { showQcNoDataBanner(); }
     }
 
     function checkQcStoredCount() {
@@ -1586,17 +1665,306 @@
       const tx = qcDb.transaction("meters", "readonly");
       const countReq = tx.objectStore("meters").count();
       countReq.onsuccess = function() {
-        const c = countReq.result;
-        const box = $('qcStatusContainer'), txt = $('qcStatusText');
-        if (c > 0) {
-          box.className = "bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
-          txt.innerHTML = `✅ <b>${c.toLocaleString()}</b> QC Records Offline Ready`;
+        if (countReq.result > 0) {
+          setQcReadyBanner(countReq.result, localStorage.getItem("lastSyncVersion") || "");
         } else {
-          box.className = "bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
-          txt.innerHTML = `⚠️ No CSV loaded. Tap <b>Select Discom CSV</b>.`;
+          showQcNoDataBanner();
         }
       };
     }
+
+    function setQcReadyBanner(count, syncTime = "") {
+      const box = $('qcStatusContainer'), txt = $('qcStatusText');
+      box.className = "bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
+      const timeTag = syncTime ? `<span class="text-[10px] text-emerald-700 font-normal block">Updated: ${escapeHtml(syncTime)}</span>` : "";
+      txt.innerHTML = `✅ <b>${count.toLocaleString()}</b> Records Offline Ready${timeTag}`;
+    }
+
+    function showQcAlreadyUpToDateBanner(count, syncTime = "") {
+      const box = $('qcStatusContainer'), txt = $('qcStatusText');
+      box.className = "bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
+      txt.innerHTML = `ℹ️ Already synced with latest MI Report (<b>${count.toLocaleString()}</b> records). Contact Admin for newer data.`;
+      setTimeout(() => setQcReadyBanner(count, syncTime), 6000);
+    }
+
+    function showQcNoDataBanner() {
+      const box = $('qcStatusContainer'), txt = $('qcStatusText');
+      box.className = "bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
+      txt.innerHTML = `⚠️ No offline data found. Tap <b>☁️ Sync</b> to download MI Report.`;
+    }
+
+    async function syncQcFromGoogleDrive() {
+      if (!MI_DRIVE_SCRIPT_URL || MI_DRIVE_SCRIPT_URL.includes("PASTE_YOUR")) {
+        alert("Configuration missing: Please paste your Google Drive Web App URL in MI_DRIVE_SCRIPT_URL.");
+        return;
+      }
+      if (!qcDb) initQcDB();
+
+      const statusBox = $('qcStatusContainer'), statusText = $('qcStatusText');
+      const progressBox = $('qcProgressBox'), progressBar = $('qcProgressBar');
+      const progressPercent = $('qcProgressPercent'), progressCount = $('qcProgressCount');
+      const syncBtn = $('qcSyncCloudBtn');
+
+      syncBtn.disabled = true;
+      syncBtn.classList.add('opacity-50');
+      statusBox.className = "bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
+      statusText.innerHTML = `☁️ Checking for latest MI Report...`;
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '20%';
+      progressPercent.innerText = '20%';
+      progressCount.innerText = 'Checking server version...';
+
+      try {
+        const verRes = await fetch(`${MI_DRIVE_SCRIPT_URL}?action=version`);
+        const verData = await verRes.json();
+        const currentLocalVer = localStorage.getItem("lastSyncVersion") || "";
+
+        if (verData.status === "ok" && verData.updatedAt && verData.updatedAt === currentLocalVer && verData.rowCount > 0) {
+          progressBox.classList.add('hidden');
+          showQcAlreadyUpToDateBanner(verData.rowCount, currentLocalVer);
+          alert(`The latest MI Report (${verData.updatedAt}) is already synced on this device.\n\nPlease contact Admin if you need newer MI Data uploaded.`);
+          return;
+        }
+
+        progressBar.style.width = '45%';
+        progressPercent.innerText = '45%';
+        progressCount.innerText = 'Downloading compressed MI data...';
+
+        const res = await fetch(`${MI_DRIVE_SCRIPT_URL}?action=fetch`);
+        const data = await res.json();
+
+        if (data.status !== "ok" || !data.gzBase64) {
+          progressBox.classList.add('hidden');
+          showQcNoDataBanner();
+          alert("No MI Report is available on the server yet. Please ask Admin to upload the latest MI Data.");
+          return;
+        }
+
+        progressBar.style.width = '70%';
+        progressPercent.innerText = '70%';
+        progressCount.innerText = 'Extracting records...';
+
+        const jsonText = await gunzipBase64ToString(data.gzBase64);
+        const parsed = JSON.parse(jsonText);
+        const rows = parsed.rows || [];
+        const headers = (parsed.headers && parsed.headers.length === 18) ? parsed.headers : QC_DEFAULT_TRIMMED_HEADERS;
+        localStorage.setItem("miReportHeaders", JSON.stringify(headers));
+
+        progressBar.style.width = '85%';
+        progressPercent.innerText = '85%';
+        progressCount.innerText = `Saving ${rows.length.toLocaleString()} records offline...`;
+
+        const clearTx = qcDb.transaction("meters", "readwrite");
+        clearTx.objectStore("meters").clear();
+        await new Promise(r => { clearTx.oncomplete = r; });
+
+        const CHUNK = 4000;
+        for (let i = 0; i < rows.length; i += CHUNK) {
+          const slice = rows.slice(i, i + CHUNK);
+          const writeTx = qcDb.transaction("meters", "readwrite");
+          const store = writeTx.objectStore("meters");
+          for (let j = 0; j < slice.length; j++) store.add(buildQcRecordFromTrimmedRow(slice[j]));
+          await new Promise(r => { writeTx.oncomplete = r; });
+        }
+
+        const serverTimestamp = data.updatedAt || new Date().toLocaleString('en-GB');
+        localStorage.setItem("lastSyncVersion", serverTimestamp);
+        progressBar.style.width = '100%';
+        progressPercent.innerText = '100%';
+        setTimeout(() => progressBox.classList.add('hidden'), 300);
+        setQcReadyBanner(rows.length, serverTimestamp);
+        renderQcPendencyChart();
+      } catch (err) {
+        progressBox.classList.add('hidden');
+        statusBox.className = "bg-red-50 border border-red-200 text-red-800 text-xs px-3 py-2.5 rounded-xl";
+        statusText.innerHTML = `❌ Sync failed: ${escapeHtml(err.message)}. Check internet connection.`;
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.classList.remove('opacity-50');
+      }
+    }
+
+    function decodeHtmlEntities(str) {
+      return str
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+        .replace(/&nbsp;/g, ' ')
+        .trim();
+    }
+
+    async function parseHtmlTableStream(file, onRow) {
+      const reader = file.stream().getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let trEndIdx;
+        while ((trEndIdx = buffer.toLowerCase().indexOf("</tr>")) !== -1) {
+          const trStartIdx = buffer.toLowerCase().lastIndexOf("<tr", trEndIdx);
+          if (trStartIdx !== -1) {
+            const trBlock = buffer.slice(trStartIdx, trEndIdx + 5);
+            const cellMatches = trBlock.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi);
+            if (cellMatches && cellMatches.length >= 50) {
+              const row = cellMatches.map(c => decodeHtmlEntities(c.replace(/<[^>]+>/g, '')));
+              onRow(row);
+            }
+          }
+          buffer = buffer.slice(trEndIdx + 5);
+        }
+        if (buffer.length > 500000) buffer = buffer.slice(-200000);
+      }
+    }
+
+    async function parseCsvStream(file, onRow) {
+      const reader = file.stream().getReader();
+      const decoder = new TextDecoder("utf-8");
+      let curRow = [], curField = '', inQuotes = false;
+      const clean = (val) => (val || '').replace(/^["']|["']$/g, '').replace(/\r/g, '').trim();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const text = decoder.decode(value, { stream: true });
+        for (let i = 0; i < text.length; i++) {
+          const char = text[i];
+          if (char === '"') { inQuotes = !inQuotes; }
+          else if (char === ',' && !inQuotes) { curRow.push(curField); curField = ''; }
+          else if ((char === '\n' || char === '\r') && !inQuotes) {
+            if (char === '\r' && text[i + 1] === '\n') i++;
+            curRow.push(curField);
+            curField = '';
+            onRow(curRow.map(clean));
+            curRow = [];
+          } else { curField += char; }
+        }
+      }
+      if (curField.length > 0 || curRow.length > 0) {
+        curRow.push(curField);
+        onRow(curRow.map(clean));
+      }
+    }
+
+    $('qcFileInput').addEventListener('change', async function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const sess = getSession();
+      const role = String(sess?.role || "").trim().toLowerCase();
+      if (!sess || role !== "admin") {
+        alert("Access denied: Only Admin can upload new MI Report files.");
+        e.target.value = '';
+        return;
+      }
+      if (!MI_DRIVE_SCRIPT_URL || MI_DRIVE_SCRIPT_URL.includes("PASTE_YOUR")) {
+        alert("Configuration missing: Please paste your Google Drive Web App URL in MI_DRIVE_SCRIPT_URL.");
+        e.target.value = '';
+        return;
+      }
+      if (!qcDb) initQcDB();
+
+      const statusBox = $('qcStatusContainer'), statusText = $('qcStatusText');
+      const progressBox = $('qcProgressBox'), progressBar = $('qcProgressBar');
+      const progressPercent = $('qcProgressPercent'), progressCount = $('qcProgressCount');
+
+      statusBox.className = "bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
+      statusText.innerHTML = `⚡ Extracting 18 required columns (${(file.size / (1024 * 1024)).toFixed(1)} MB)...`;
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '15%';
+      progressPercent.innerText = '15%';
+      progressCount.innerText = 'Reading file stream...';
+
+      try {
+        let isFirstRow = true;
+        let trimmedHeaders = [...QC_DEFAULT_TRIMMED_HEADERS];
+        const allTrimmedRows = [];
+
+        const processRow = (r) => {
+          if (r.length < 50) return;
+          if (isFirstRow) {
+            isFirstRow = false;
+            trimmedHeaders = QC_REQUIRED_INDICES.map((colIdx, i) => (r[colIdx] || '').trim() || QC_DEFAULT_TRIMMED_HEADERS[i]);
+            localStorage.setItem("miReportHeaders", JSON.stringify(trimmedHeaders));
+            return;
+          }
+          const tRow = QC_REQUIRED_INDICES.map((colIdx, idx) => {
+            let val = (r[colIdx] || '').trim();
+            if (idx === 3 || idx === 5) val = val.toUpperCase();
+            if (idx === 9 || idx === 12 || idx === 15) val = formatQcReadableDate(val);
+            return val;
+          });
+          allTrimmedRows.push(tRow);
+        };
+
+        const isHtml = file.name.toLowerCase().endsWith(".html") || file.name.toLowerCase().endsWith(".htm");
+        if (isHtml) {
+          await parseHtmlTableStream(file, processRow);
+        } else {
+          await parseCsvStream(file, processRow);
+        }
+
+        if (allTrimmedRows.length === 0) throw new Error("No valid MI records found in the selected file.");
+
+        progressBar.style.width = '50%';
+        progressPercent.innerText = '50%';
+        progressCount.innerText = `Compressing ${allTrimmedRows.length.toLocaleString()} records...`;
+
+        const payloadJson = JSON.stringify({ headers: trimmedHeaders, rows: allTrimmedRows });
+        const gzBase64 = await gzipStringToBase64(payloadJson);
+        const compressedMB = ((gzBase64.length * 0.75) / (1024 * 1024)).toFixed(2);
+
+        progressBar.style.width = '75%';
+        progressPercent.innerText = '75%';
+        progressCount.innerText = `Uploading ${compressedMB} MB to Google Drive...`;
+
+        const resp = await fetch(MI_DRIVE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            rowCount: allTrimmedRows.length,
+            gzBase64: gzBase64
+          })
+        });
+        const result = await resp.json();
+        if (result.status !== "ok") throw new Error(result.message || "Google Drive upload failed");
+
+        if (qcDb) {
+          const clearTx = qcDb.transaction("meters", "readwrite");
+          clearTx.objectStore("meters").clear();
+          await new Promise(r => { clearTx.oncomplete = r; });
+
+          const CHUNK = 4000;
+          for (let i = 0; i < allTrimmedRows.length; i += CHUNK) {
+            const slice = allTrimmedRows.slice(i, i + CHUNK);
+            const tx = qcDb.transaction("meters", "readwrite");
+            const store = tx.objectStore("meters");
+            for (let j = 0; j < slice.length; j++) store.add(buildQcRecordFromTrimmedRow(slice[j]));
+            await new Promise(r => { tx.oncomplete = r; });
+          }
+        }
+
+        const serverTimestamp = result.updatedAt || new Date().toLocaleString('en-GB');
+        localStorage.setItem("lastSyncVersion", serverTimestamp);
+        progressBar.style.width = '100%';
+        progressPercent.innerText = '100%';
+        setTimeout(() => progressBox.classList.add('hidden'), 300);
+        setQcReadyBanner(allTrimmedRows.length, `${serverTimestamp} (${compressedMB} MB)`);
+        renderQcPendencyChart();
+        alert(`Upload Complete!\n\n${allTrimmedRows.length.toLocaleString()} records compressed to ${compressedMB} MB and published to Google Drive.`);
+      } catch (err) {
+        statusBox.className = "bg-red-50 border border-red-200 text-red-800 text-xs px-3 py-2.5 rounded-xl";
+        statusText.innerHTML = `❌ Upload Error: ${escapeHtml(err.message)}`;
+        progressBox.classList.add('hidden');
+      } finally {
+        e.target.value = '';
+      }
+    });
 
     async function renderQcPendencyChart() {
       if (!qcDb) return;
@@ -1662,112 +2030,6 @@
       };
     }
 
-    function formatReadableDate(val) {
-      if (!val || val === '-' || val.toLowerCase() === 'null') return '';
-      const num = Number(val);
-      if (!isNaN(num) && num > 30000 && num < 60000) {
-        const d = new Date(Math.round((num - 25569) * 86400 * 1000));
-        return d.toLocaleDateString('en-GB');
-      }
-      return val.split('T')[0].split(' ')[0];
-    }
-
-    $('qcCsvInput').addEventListener('change', async function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (!qcDb) initQcDB();
-
-      const statusBox = $('qcStatusContainer'), statusText = $('qcStatusText');
-      const progressBox = $('qcProgressBox'), progressBar = $('qcProgressBar');
-      const progressPercent = $('qcProgressPercent'), progressCount = $('qcProgressCount');
-
-      statusBox.className = "bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3 py-2.5 rounded-xl space-y-2";
-      statusText.innerHTML = `⏳ Importing (${(file.size / (1024 * 1024)).toFixed(1)} MB)...`;
-      progressBox.classList.remove('hidden'); progressBar.style.width = '10%'; progressPercent.innerText = '10%';
-
-      const clearTx = qcDb.transaction("meters", "readwrite");
-      clearTx.objectStore("meters").clear();
-      await new Promise(res => { clearTx.oncomplete = res; });
-
-      try {
-        const reader = file.stream().getReader();
-        const decoder = new TextDecoder("utf-8");
-        let rowCount = 0, isFirstRow = true, batch = [], curRow = [], curField = '', inQuotes = false;
-        const clean = (val) => (val || '').replace(/^["']|["']$/g, '').replace(/\r/g, '').trim();
-
-        async function flushBatch() {
-          if (!batch.length) return;
-          const tx = qcDb.transaction("meters", "readwrite");
-          const store = tx.objectStore("meters");
-          for (let i = 0; i < batch.length; i++) store.add(batch[i]);
-          await new Promise(res => { tx.oncomplete = res; });
-          batch = [];
-        }
-
-        async function handleRow(r) {
-          if (isFirstRow) {
-            isFirstRow = false;
-            try { localStorage.setItem("miReportHeaders", JSON.stringify(r.map(clean))); } catch (e) {}
-            return;
-          }
-          if (r.length < 50) return;
-          const c = r.map(clean);
-          batch.push({
-            division: c[4],
-            consumerId: c[19],
-            consumerName: c[20],
-            barcode: (c[62] || '').toUpperCase(),
-            oldMeter: c[64],
-            newMeter: (c[75] || '').toUpperCase(),
-            technician: c[133],
-            qcStatus: c[134],
-            contractorReject: c[143],
-            contractorDate: formatReadableDate(c[144]),
-            contractorBy: c[145],
-            intellismartReject: c[146],
-            intellismartDate: formatReadableDate(c[147]),
-            intellismartBy: c[148],
-            discomReject: c[149],
-            discomDate: formatReadableDate(c[150]),
-            discomBy: c[151],
-            rawRow: c
-          });
-          rowCount++;
-          if (batch.length >= 2000) {
-            await flushBatch();
-            progressCount.innerText = `${rowCount.toLocaleString()} records...`;
-            progressBar.style.width = '65%'; progressPercent.innerText = 'Importing...';
-            await new Promise(res => setTimeout(res, 2));
-          }
-        }
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          for (let i = 0; i < text.length; i++) {
-            const ch = text[i];
-            if (ch === '"') inQuotes = !inQuotes;
-            else if (ch === ',' && !inQuotes) { curRow.push(curField); curField = ''; }
-            else if ((ch === '\n' || ch === '\r') && !inQuotes) {
-              if (ch === '\r' && text[i + 1] === '\n') i++;
-              curRow.push(curField); curField = '';
-              await handleRow(curRow); curRow = [];
-            } else curField += ch;
-          }
-        }
-        if (curField.length > 0 || curRow.length > 0) { curRow.push(curField); await handleRow(curRow); }
-        await flushBatch();
-
-        progressBox.classList.add('hidden');
-        checkQcStoredCount();
-        renderQcPendencyChart();
-      } catch (err) {
-        progressBox.classList.add('hidden');
-        statusText.innerHTML = `❌ Error reading CSV file.`;
-      }
-    });
-
     function cleanQcText(text) {
       if (!text) return '';
       const c = text.trim();
@@ -1801,14 +2063,13 @@
       resCard.classList.remove('hidden');
       addToQcScannedLog(found);
 
-      const raw = Array.isArray(found.rawRow) ? found.rawRow : [];
       $('qcResName').innerText = found.consumerName || '-';
       $('qcResConsumerId').innerText = found.consumerId || '-';
       $('qcResOldMeter').innerText = found.oldMeter || '-';
       $('qcResNewMeter').innerText = found.newMeter || '-';
       $('qcResBarcode').innerText = found.barcode || '-';
-      $('qcResDivision').innerText = found.division || raw[4] || '-';
-      $('qcResTech').innerText = found.technician || raw[133] || '-';
+      $('qcResDivision').innerText = found.division || '-';
+      $('qcResTech').innerText = found.technician || '-';
 
       const st = $('qcResStatus');
       const rawStatus = (found.qcStatus || '').trim();
@@ -1820,7 +2081,7 @@
       else if (sLower.includes('reject')) st.className = "px-3 py-1 rounded-md text-xs font-bold text-white bg-red-600";
       else st.className = "px-3 py-1 rounded-md text-xs font-bold text-white bg-amber-600";
 
-      const isVal = (v) => v && v !== '-' && v.toLowerCase() !== 'null' && v.toLowerCase() !== 'undefined';
+      const isVal = (v) => v && v !== '-' && String(v).toLowerCase() !== 'null' && String(v).toLowerCase() !== 'undefined';
       let rDate = '', rBy = '', rRemark = '';
       if (isVal(found.intellismartDate) || isVal(found.intellismartBy) || isVal(found.intellismartReject)) {
         rDate = found.intellismartDate; rBy = found.intellismartBy; rRemark = found.intellismartReject;
@@ -1866,7 +2127,7 @@
         if (exists) return;
         const now = new Date();
         const ts = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        store.add({ scanTime: ts, barcode: record.barcode || '', newMeter: record.newMeter || '', rawRow: record.rawRow || null });
+        store.add({ scanTime: ts, barcode: record.barcode || '', newMeter: record.newMeter || '', rawRow: record.rawRow || [] });
         tx.oncomplete = updateQcScannedCountUI;
       };
     }
@@ -1876,21 +2137,22 @@
       const tx = qcDb.transaction("scanned_log", "readonly");
       const items = await new Promise(res => { const r = tx.objectStore("scanned_log").getAll(); r.onsuccess = () => res(r.result || []); });
       if (!items.length) return;
-      let savedHeaders = [];
-      try { savedHeaders = JSON.parse(localStorage.getItem("miReportHeaders") || "[]"); } catch (e) {}
-      if (!savedHeaders.length || !items.every(i => Array.isArray(i.rawRow) && i.rawRow.length)) {
-        alert("Please re-import Discom CSV once using 'Select Discom CSV' to export full columns.");
-        return;
-      }
+
+      let savedHeaders = [...QC_DEFAULT_TRIMMED_HEADERS];
+      try {
+        const parsed = JSON.parse(localStorage.getItem("miReportHeaders") || "[]");
+        if (Array.isArray(parsed) && parsed.length === 18) savedHeaders = parsed;
+      } catch (e) {}
+
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const lines = [
         ["Sr No", "Scan Time", ...savedHeaders.map(esc)].join(","),
-        ...items.map((it, idx) => [idx + 1, esc(it.scanTime), ...it.rawRow.map(esc)].join(","))
+        ...items.map((it, idx) => [idx + 1, esc(it.scanTime), ...(it.rawRow || []).map(esc)].join(","))
       ];
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `Scanned_QC_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.href = url; a.download = `Scanned_MI_Report_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
@@ -1999,7 +2261,7 @@
         const v = $(t === "issue" ? "issueNativeVideo" : "qcNativeVideo");
         v.srcObject = null; v.classList.add('hidden');
         $(t === "issue" ? "issueScannerWrapper" : "qcScannerWrapper").classList.add('hidden');
-        $(t === "issue" ? "issueScanBtnText" : "qcScanBtnText").innerText = t === "issue" ? "📷 Scan Box / Meter QR" : "📷 Open QC Scanner";
+        $(t === "issue" ? "issueScanBtnText" : "qcScanBtnText").innerText = t === "issue" ? "📷 Scan Box / Meter QR" : "📷 Open High-Speed QC Scanner";
       });
 
       if (html5Qr) {
@@ -2082,6 +2344,7 @@
     $('clearIssueLogBtn').addEventListener('click', () => { if (confirm("Clear unsynced list?")) { issuedRecords = []; localStorage.removeItem("issuedMetersLog_V4"); $('issueResultCard').classList.add('hidden'); renderIssuedList(); } });
     $('syncSheetBtn').addEventListener('click', syncToGoogleSheet);
 
+    $('qcSyncCloudBtn').addEventListener('click', syncQcFromGoogleDrive);
     $('qcModeSingleBtn').addEventListener('click', () => setQcScanMode('single'));
     $('qcModeContBtn').addEventListener('click', () => setQcScanMode('continuous'));
     $('qcScanBtn').addEventListener('click', () => startUnifiedScanner('qc'));
