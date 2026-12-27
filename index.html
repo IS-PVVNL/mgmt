@@ -576,17 +576,43 @@
         <div class="flex justify-between text-[11px] font-semibold"><span>Iss: ${x.i}</span><span class="text-emerald-700">Inst: ${x.inst}</span><span class="text-red-600">Pend: ${x.pend}${x.age7?` (${x.age7} 7d+)`:''}</span></div></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">No records.</p>`;
     }
 
-    function searchMeter() {
-      const q = $('meterSearchInput').value.trim().toUpperCase(), box = $('meterSearchResult');
-      if (!q) return;
-      const hits = sheetRecords.filter(r => r.serial.includes(q) || String(r.consumerNo).toUpperCase().includes(q));
-      box.innerHTML = hits.length ? hits.slice(0,20).map(m => {
-        const badge = m.status==="Installed" ? "bg-emerald-100 text-emerald-800" : (m.status==="Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
-        return `<div class="border rounded-xl p-3 bg-slate-50 text-xs space-y-1">
-          <div class="flex justify-between"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
-          <div class="grid grid-cols-2 gap-1"><span>Tech: <b>${esc(m.technician)}</b></span><span>Date: <b class="font-mono">${esc(m.date)}</b></span>
-          <span>Div: <b>${esc(m.division)}</b></span>${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}</div></div>`;
-      }).join('') : `<p class="text-xs text-red-600 text-center py-3 font-semibold">No record found.</p>`;
+        function searchMeter() {
+      const q = ($('meterSearchInput').value || '').trim().toUpperCase();
+      const box = $('meterSearchResult');
+      if (!q) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Please enter a Meter Serial or Consumer No.</p>`;
+        return;
+      }
+      if (!sheetRecords.length) {
+        box.innerHTML = `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 text-center font-semibold">No records loaded yet. Click <b>Refresh</b> at the top first.</p>`;
+        return;
+      }
+      const hits = sheetRecords.filter(r =>
+        String(r.serial || '').toUpperCase().includes(q) ||
+        String(r.consumerNo || '').toUpperCase().includes(q)
+      );
+      if (!hits.length) {
+        box.innerHTML = `<p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold">No record found for "${esc(q)}".</p>`;
+        return;
+      }
+      box.innerHTML = hits.slice(0, 20).map(m => {
+        const badge = m.status === "Installed"
+          ? "bg-emerald-100 text-emerald-800"
+          : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
+            <div class="flex justify-between items-center gap-2">
+              <b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1 pt-1">
+              <span>Tech: <b>${esc(m.technician || '-')}</b></span>
+              <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
+              <span>Div: <b>${esc(m.division || '-')}</b></span>
+              ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function populateExportFilters() {
