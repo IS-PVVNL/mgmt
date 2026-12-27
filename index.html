@@ -317,7 +317,7 @@
           <span class="text-xs font-bold text-emerald-800 uppercase">📦 Warehouse (WH) Report Update</span>
           <span class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">.xlsx / .csv</span>
         </div>
-        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> to mark installed meters (NSC/MI/O&amp;M/DT/Feeder/Removed) &amp; auto-update <b>Consumer No</b>.</p>
+        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> (10 compact columns, gzip fast sync) to update <b>Issued_Meters</b> &amp; save snapshot on Drive for fallback meter search.</p>
         <div class="flex flex-wrap items-center gap-2">
           <input type="file" id="whFileInput" accept=".xlsx,.xls,.csv" class="flex-1 text-xs border rounded-xl p-1.5 bg-slate-50">
           <button type="button" id="whUploadBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">Update Status</button>
@@ -570,36 +570,64 @@
         <div class="flex justify-between text-[11px] font-semibold"><span>Iss: ${x.i}</span><span class="text-emerald-700">Inst: ${x.inst}</span><span class="text-red-600">Pend: ${x.pend}${x.age7?` (${x.age7} 7d+)`:''}</span></div></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">No records.</p>`;
     }
 
-    function searchMeter() {
+    // METER SEARCH (ISSUED_METERS + WH REPORT DRIVE FALLBACK WITH 10 COMPACT COLUMNS)
+    async function searchMeter() {
       const q = ($('meterSearchInput').value || '').trim().toUpperCase();
       const box = $('meterSearchResult');
       if (!q) {
         box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Please enter a Meter Serial or Consumer No.</p>`;
         return;
       }
-      if (!sheetRecords.length) {
-        box.innerHTML = `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 text-center font-semibold">No records loaded yet. Click <b>Refresh</b> at the top first.</p>`;
-        return;
-      }
+
       const hits = sheetRecords.filter(r =>
         String(r.serial || '').toUpperCase().includes(q) ||
         String(r.consumerNo || '').toUpperCase().includes(q)
       );
-      if (!hits.length) {
-        box.innerHTML = `<p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold">No record found for "${esc(q)}".</p>`;
+
+      if (hits.length) {
+        box.innerHTML = hits.slice(0, 20).map(m => {
+          const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
+          return `<div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
+            <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
+            <div class="grid grid-cols-2 gap-1 pt-1">
+              <span>Tech: <b>${esc(m.technician || '-')}</b></span>
+              <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
+              <span>Div: <b>${esc(m.division || '-')}</b></span>
+              ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
+            </div></div>`;
+        }).join('');
         return;
       }
-      box.innerHTML = hits.slice(0, 20).map(m => {
-        const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
-        return `<div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
-          <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
-          <div class="grid grid-cols-2 gap-1 pt-1">
-            <span>Tech: <b>${esc(m.technician || '-')}</b></span>
-            <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
-            <span>Div: <b>${esc(m.division || '-')}</b></span>
-            ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
-          </div></div>`;
-      }).join('');
+
+      const s = getSess();
+      if (!s) return;
+      box.innerHTML = `<p class="text-xs text-blue-700 text-center py-4 font-semibold">⏳ Not in Issued sheet. Checking Warehouse Report...</p>`;
+      try {
+        const res = await apiCall({ action: "searchWhMeter", username: s.username, password: s.password, query: q });
+        if (!res.ok || !res.results || !res.results.length) {
+          box.innerHTML = `<p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold">No record found for "${esc(q)}" in Issued sheet or WH Report.</p>`;
+          return;
+        }
+        box.innerHTML = res.results.map(m => {
+          const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+          return `<div class="border border-amber-200 rounded-xl p-3 bg-amber-50/40 text-xs space-y-1">
+            <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
+            <div class="text-[10px] text-amber-800 font-semibold">📦 Source: Warehouse Report (Not in Issued sheet)</div>
+            <div class="grid grid-cols-2 gap-1 pt-1">
+              <span>WH Status: <b>${esc(m.rawStatus || m.status)}</b></span>
+              ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
+              ${m.division ? `<span>Division: <b>${esc(m.division)}</b></span>` : ''}
+              ${m.phase ? `<span>Phase: <b>${esc(m.phase)}</b></span>` : ''}
+              ${m.techName ? `<span>Tech: <b>${esc(m.techName)}</b></span>` : ''}
+              ${m.contractorName ? `<span>Contractor: <b>${esc(m.contractorName)}</b></span>` : ''}
+              ${m.installDate ? `<span>Inst Date: <b class="font-mono">${esc(m.installDate)}</b></span>` : ''}
+              ${m.criNo ? `<span>CRI No: <b class="font-mono">${esc(m.criNo)}</b></span>` : ''}
+              ${m.criStatus ? `<span>CRI Status: <b>${esc(m.criStatus)}</b></span>` : ''}
+            </div></div>`;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = `<p class="text-xs text-red-600 text-center py-4 font-semibold">Error searching WH Report.</p>`;
+      }
     }
 
     function populateExportFilters() {
@@ -629,14 +657,18 @@
       a.download = `Smart_Meter_Report_${new Date().toISOString().slice(0,10)}.csv`; a.click();
     }
 
-    // WH REPORT UPLOAD (DIRECT CHUNKED, NO PRE-CHECK, SKIPS #N/A)
+    // WH REPORT UPLOAD (10 COMPACT COLUMNS, GZIP SINGLE CALL, SAVES TO DRIVE, UPDATES SHEET, SKIPS #N/A)
     async function uploadWhReport() {
-      const s = getSess(); if (!s || s.role !== "Admin") return;
+      const s = getSess();
+      if (!s || s.role !== "Admin") return;
       const file = $('whFileInput').files[0], msg = $('whStatusMsg'), btn = $('whUploadBtn');
       if (!file) return alert("Select WH Report (.xlsx / .csv) first.");
-      btn.disabled = true; btn.innerText = "Updating...";
+
+      btn.disabled = true;
+      btn.innerText = "Reading...";
       msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-800";
-      msg.innerText = "⏳ Reading WH Report & updating sheet..."; msg.classList.remove('hidden');
+      msg.innerText = "⏳ Reading & compressing WH Report...";
+      msg.classList.remove('hidden');
 
       try {
         const buf = await file.arrayBuffer();
@@ -646,11 +678,19 @@
 
         const findKey = (obj, cands) => Object.keys(obj).find(k => cands.includes(k.trim().toLowerCase()));
         const kSerial = findKey(rows[0], ["meter serial no", "meter serial", "serial no", "serial"]);
+        const kCriNo = findKey(rows[0], ["cri no"]);
+        const kCriStatus = findKey(rows[0], ["cri status"]);
+        const kTech = findKey(rows[0], ["latest technician name"]);
+        const kContractor = findKey(rows[0], ["contractor name"]);
+        const kPhase = findKey(rows[0], ["phase"]);
         const kStatus = findKey(rows[0], ["installation status", "status"]);
+        const kInstDate = findKey(rows[0], ["installation date"]);
         const kConsumer = findKey(rows[0], ["consumer no", "consumer number", "consumer id"]);
+        const kDiv = findKey(rows[0], ["division"]);
+
         if (!kSerial || !kStatus) throw new Error("Columns 'Meter Serial No' and 'Installation Status' not found.");
 
-        const updates = [];
+        const compactRows = [];
         for (let i = 0; i < rows.length; i++) {
           const r = rows[i];
           const serial = String(r[kSerial] || "").trim().toUpperCase();
@@ -658,29 +698,49 @@
           const rawSt = String(r[kStatus] || "").trim();
           const stLow = rawSt.toLowerCase();
           if (!rawSt || stLow === "#n/a" || stLow === "#na" || stLow === "n/a" || stLow === "na") continue;
-          const cNo = kConsumer ? String(r[kConsumer] || "").trim() : "";
-          updates.push({ serial, status: rawSt, consumerNo: cNo });
-        }
-        if (!updates.length) throw new Error("No valid rows found to update.");
 
-        let totalUpd = 0, totalCons = 0, totalPres = 0;
-        const CHUNK = 10000;
-        for (let i = 0; i < updates.length; i += CHUNK) {
-          btn.innerText = `Updating ${Math.min(i + CHUNK, updates.length)}/${updates.length}...`;
-          const res = await apiCall({ action: "updateWhStatus", adminUser: s.username, adminPass: s.password, updates: updates.slice(i, i + CHUNK) });
-          if (!res.ok) throw new Error(res.error || "Update failed.");
-          totalUpd += res.updatedCount || 0;
-          totalCons += res.consumerUpdatedCount || 0;
-          totalPres += res.preservedReturnCount || 0;
+          compactRows.push([
+            serial,                                                 // 0: Meter Serial No
+            rawSt,                                                  // 1: Installation Status
+            kConsumer ? String(r[kConsumer] || "").trim() : "",     // 2: Consumer No
+            kCriNo ? String(r[kCriNo] || "").trim() : "",           // 3: CRI No
+            kCriStatus ? String(r[kCriStatus] || "").trim() : "",   // 4: CRI status
+            kTech ? String(r[kTech] || "").trim() : "",             // 5: Latest Technician Name
+            kContractor ? String(r[kContractor] || "").trim() : "", // 6: Contractor Name
+            kPhase ? String(r[kPhase] || "").trim() : "",           // 7: phase
+            kInstDate ? fmtDate(r[kInstDate]) : "",                 // 8: Installation date
+            kDiv ? String(r[kDiv] || "").trim() : ""                // 9: Division
+          ]);
         }
+
+        if (!compactRows.length) throw new Error("No valid rows found to update.");
+
+        btn.innerText = "Compressing...";
+        const gzBase64 = await gzEnc(JSON.stringify(compactRows));
+        const compMB = ((gzBase64.length * 0.75) / (1024 * 1024)).toFixed(2);
+
+        btn.innerText = "Uploading...";
+        msg.innerText = `⚡ Uploading ${compactRows.length.toLocaleString()} rows (${compMB} MB compressed) in 1 call...`;
+
+        const res = await apiCall({
+          action: "updateWhStatus",
+          adminUser: s.username,
+          adminPass: s.password,
+          gzBase64
+        });
+        if (!res.ok) throw new Error(res.error || "Update failed.");
+
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
-        msg.innerText = `✅ Done! ${totalUpd} status updated, ${totalCons} Consumer No updated. (Returned preserved: ${totalPres})`;
+        msg.innerText = `✅ Done! (${compMB} MB) → ${res.updatedCount || 0} status updated, ${res.consumerUpdatedCount || 0} Consumer No updated. (Returned preserved: ${res.preservedReturnCount || 0})`;
         $('whFileInput').value = '';
         loadDashboard(true);
-      } catch(e) {
+      } catch (e) {
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-red-50 text-red-700 border border-red-200";
         msg.innerText = `❌ ${e.message}`;
-      } finally { btn.disabled = false; btn.innerText = "Update Status"; }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Update Status";
+      }
     }
 
     // ADMIN USERS
@@ -772,15 +832,24 @@
       const added = [], blocked = [];
 
       list.forEach(serial => {
-        if (issuedRecords.some(r => r.serial === serial && r.txType === currentTxType)) return blocked.push(serial);
+        if (issuedRecords.some(r => r.serial === serial && r.txType === currentTxType)) {
+          return blocked.push({ serial, reason: "Already in queue" });
+        }
         const srv = [...sheetRecords].reverse().find(r => r.serial === serial);
         if (currentTxType === "issue") {
-          if (srv && srv.status !== "Returned to Warehouse" && !issuedRecords.some(r => r.serial===serial && r.txType==="return")) return blocked.push(serial);
-          const e = { id: Date.now()+Math.random(), txType:"issue", serial, date:dt, division:div, technician:tech, diName:di, remarks:rem };
+          if (srv && srv.status !== "Returned to Warehouse" && !issuedRecords.some(r => r.serial === serial && r.txType === "return")) {
+            return blocked.push({ serial, reason: `With ${srv.technician || 'Tech'} (${srv.status})` });
+          }
+          const e = { id: Date.now() + Math.random(), txType: "issue", serial, date: dt, division: div, technician: tech, diName: di, remarks: rem };
           issuedRecords.unshift(e); added.push(e);
         } else {
-          if (srv && (srv.status==="Returned to Warehouse" || srv.status==="Installed")) return blocked.push(serial);
-          const e = { id: Date.now()+Math.random(), txType:"return", serial, date:dt, division:srv?.division||"", technician:srv?.technician||"", diName:srv?.diName||"", remarks:rem };
+          if (srv && srv.status === "Returned to Warehouse") {
+            return blocked.push({ serial, reason: "Already Returned to Warehouse" });
+          }
+          if (srv && srv.status === "Installed") {
+            return blocked.push({ serial, reason: "Already Installed" });
+          }
+          const e = { id: Date.now() + Math.random(), txType: "return", serial, date: dt, division: srv?.division || "", technician: srv?.technician || "", diName: srv?.diName || "", remarks: rem };
           issuedRecords.unshift(e); added.push(e);
         }
       });
@@ -789,10 +858,13 @@
       $('issueResultCard').classList.remove('hidden');
       beep(!added.length && blocked.length > 0);
       $('issueSuccessBanner').classList.toggle('hidden', !added.length);
-      $('issueSuccessBanner').innerText = `✅ ${added.length} Meter(s) ${currentTxType==='return'?'Returned':'Added'}`;
+      $('issueSuccessBanner').innerText = `✅ ${added.length} Meter(s) ${currentTxType === 'return' ? 'Returned' : 'Added'}`;
       $('issueDupAlert').classList.toggle('hidden', !blocked.length);
-      $('issueDupAlert').innerText = `⚠️ Skipped: ${blocked.length}`;
-      $('issueResBadges').innerHTML = (added.length ? added.map(x=>x.serial) : blocked).map(x => `<span class="px-2 py-0.5 rounded font-mono font-bold text-xs ${added.length?'bg-emerald-50 text-emerald-900 border':'bg-red-50 text-red-800 border'}">${esc(x)}</span>`).join('');
+      $('issueDupAlert').innerText = blocked.length
+        ? `⚠️ Skipped (${blocked.length}): ${blocked[0].serial} — ${blocked[0].reason}`
+        : '';
+      const disp = added.length ? added.map(x => x.serial) : blocked.map(x => x.serial);
+      $('issueResBadges').innerHTML = disp.map(x => `<span class="px-2 py-0.5 rounded font-mono font-bold text-xs ${added.length ? 'bg-emerald-50 text-emerald-900 border' : 'bg-red-50 text-red-800 border'}">${esc(x)}</span>`).join('');
       $('issueManualInput').value = ''; renderIssuedList();
       return { added: added.length };
     }
