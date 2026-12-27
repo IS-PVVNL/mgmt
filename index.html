@@ -1029,7 +1029,7 @@
 
     // EVENTS
     $('loginBtn').onclick = handleLogin;
-    $('passInput').onkeydown = e => e.key==='Enter' && handleLogin();
+    $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
     $('logoutBtn').onclick = () => logoutUser(false);
     $('topAdminBtn').onclick = () => switchWs('users');
     document.querySelectorAll('.ws-btn').forEach(b => b.onclick = () => switchWs(b.dataset.ws));
