@@ -35,12 +35,12 @@
       <div>
         <h2 class="text-lg font-bold text-slate-900">Smart Meter Portal</h2>
       </div>
-      <div class="space-y-2.5 text-left">
-        <input type="text" id="userInput" placeholder="Username (Username)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50">
-        <input type="password" id="passInput" placeholder="Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50">
+      <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-2.5 text-left">
+        <input type="text" id="userInput" name="username" autocomplete="username" placeholder="Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+        <input type="password" id="passInput" name="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
         <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
-      </div>
-      <button type="button" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm shadow">Sign In</button>
+        <button type="submit" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm shadow">Sign In</button>
+      </form>
     </div>
   </div>
 
@@ -128,7 +128,6 @@
           </table>
         </div>
 
-        <!-- Admin/DI Technician Flow -->
         <div id="techSummaryCard" class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-blue-900 uppercase">Technician Stock</span>
@@ -143,7 +142,6 @@
           <div id="techProgressList" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
         </div>
 
-        <!-- Technician Self Meter List -->
         <div id="myMetersCard" style="display:none" class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-blue-900 uppercase">My Meters</span>
@@ -306,7 +304,7 @@
         <div id="qcRejectBox" class="hidden bg-red-50 border border-red-100 rounded-xl p-2 space-y-0.5">
           <div class="flex justify-between"><span class="text-slate-500">Rej Date:</span><b id="qcResRejDate" class="text-red-700 font-mono"></b></div>
           <div class="flex justify-between"><span class="text-slate-500">Rej By:</span><b id="qcResRejBy" class="text-red-700"></b></div>
-          <div id="qcResRemRow" class="hidden text-red-900 pt-1 border-t border-red-100" ><span id="qcResRemText"></span></div>
+          <div id="qcResRemRow" class="hidden text-red-900 pt-1 border-t border-red-100"><span id="qcResRemText"></span></div>
         </div>
       </div>
       <div id="qcNotFoundCard" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 text-center text-xs text-red-700 font-semibold">No record found!</div>
@@ -314,13 +312,12 @@
 
     <!-- WS 4: ADMIN PANEL (WH REPORT UPDATE + USERS) -->
     <section id="ws-users" style="display:none" class="ws-panel max-w-2xl mx-auto p-3.5 space-y-3.5">
-      <!-- WH REPORT UPLOAD CARD -->
       <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between border-b pb-1.5">
           <span class="text-xs font-bold text-emerald-800 uppercase">📦 Warehouse (WH) Report Update</span>
           <span class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">.xlsx / .csv</span>
         </div>
-        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> to mark installed meters (NSC/MI/O&amp;M/DT/Feeder) &amp; auto-update <b>Consumer No</b>.</p>
+        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> to mark installed meters (NSC/MI/O&amp;M/DT/Feeder/Removed) &amp; auto-update <b>Consumer No</b>.</p>
         <div class="flex flex-wrap items-center gap-2">
           <input type="file" id="whFileInput" accept=".xlsx,.xls,.csv" class="flex-1 text-xs border rounded-xl p-1.5 bg-slate-50">
           <button type="button" id="whUploadBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">Update Status</button>
@@ -328,7 +325,6 @@
         <div id="whStatusMsg" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
       </div>
 
-      <!-- USER MANAGEMENT CARD -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex justify-between border-b pb-1.5">
           <span class="text-xs font-bold text-blue-900 uppercase">👥 Users &amp; Access</span>
@@ -404,7 +400,6 @@
       } catch(e) {}
     }
 
-    // AUTH & ROLE ROUTING
     async function handleLogin() {
       const u = $('userInput').value.trim(), p = $('passInput').value.trim(), err = $('loginError'), btn = $('loginBtn');
       if (!u || !p) { err.innerText = "Enter Username & Password."; err.classList.remove('hidden'); return; }
@@ -461,7 +456,6 @@
       switchWs("dashboard");
     }
 
-    // DASHBOARD HELPERS
     const toISO = d => {
       const s = String(d || "").trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -576,7 +570,7 @@
         <div class="flex justify-between text-[11px] font-semibold"><span>Iss: ${x.i}</span><span class="text-emerald-700">Inst: ${x.inst}</span><span class="text-red-600">Pend: ${x.pend}${x.age7?` (${x.age7} 7d+)`:''}</span></div></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">No records.</p>`;
     }
 
-        function searchMeter() {
+    function searchMeter() {
       const q = ($('meterSearchInput').value || '').trim().toUpperCase();
       const box = $('meterSearchResult');
       if (!q) {
@@ -596,22 +590,15 @@
         return;
       }
       box.innerHTML = hits.slice(0, 20).map(m => {
-        const badge = m.status === "Installed"
-          ? "bg-emerald-100 text-emerald-800"
-          : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
-        return `
-          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
-            <div class="flex justify-between items-center gap-2">
-              <b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1 pt-1">
-              <span>Tech: <b>${esc(m.technician || '-')}</b></span>
-              <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
-              <span>Div: <b>${esc(m.division || '-')}</b></span>
-              ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
-            </div>
-          </div>`;
+        const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
+        return `<div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
+          <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
+          <div class="grid grid-cols-2 gap-1 pt-1">
+            <span>Tech: <b>${esc(m.technician || '-')}</b></span>
+            <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
+            <span>Div: <b>${esc(m.division || '-')}</b></span>
+            ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
+          </div></div>`;
       }).join('');
     }
 
@@ -642,18 +629,14 @@
       a.download = `Smart_Meter_Report_${new Date().toISOString().slice(0,10)}.csv`; a.click();
     }
 
-    // WH REPORT UPLOAD (ADMIN ONLY - XLSX / CSV)
-      async function uploadWhReport() {
-      const s = getSess();
-      if (!s || s.role !== "Admin") return;
+    // WH REPORT UPLOAD (DIRECT CHUNKED, NO PRE-CHECK, SKIPS #N/A)
+    async function uploadWhReport() {
+      const s = getSess(); if (!s || s.role !== "Admin") return;
       const file = $('whFileInput').files[0], msg = $('whStatusMsg'), btn = $('whUploadBtn');
       if (!file) return alert("Select WH Report (.xlsx / .csv) first.");
-
-      btn.disabled = true;
-      btn.innerText = "Updating...";
+      btn.disabled = true; btn.innerText = "Updating...";
       msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-800";
-      msg.innerText = "⏳ Reading WH Report & updating sheet...";
-      msg.classList.remove('hidden');
+      msg.innerText = "⏳ Reading WH Report & updating sheet..."; msg.classList.remove('hidden');
 
       try {
         const buf = await file.arrayBuffer();
@@ -672,48 +655,34 @@
           const r = rows[i];
           const serial = String(r[kSerial] || "").trim().toUpperCase();
           if (!serial) continue;
-
           const rawSt = String(r[kStatus] || "").trim();
           const stLow = rawSt.toLowerCase();
-
-          // Skip blank or #N/A / #NA (mostly SMC boxes)
           if (!rawSt || stLow === "#n/a" || stLow === "#na" || stLow === "n/a" || stLow === "na") continue;
-
           const cNo = kConsumer ? String(r[kConsumer] || "").trim() : "";
           updates.push({ serial, status: rawSt, consumerNo: cNo });
         }
-
         if (!updates.length) throw new Error("No valid rows found to update.");
 
         let totalUpd = 0, totalCons = 0, totalPres = 0;
         const CHUNK = 10000;
         for (let i = 0; i < updates.length; i += CHUNK) {
           btn.innerText = `Updating ${Math.min(i + CHUNK, updates.length)}/${updates.length}...`;
-          const res = await apiCall({
-            action: "updateWhStatus",
-            adminUser: s.username,
-            adminPass: s.password,
-            updates: updates.slice(i, i + CHUNK)
-          });
+          const res = await apiCall({ action: "updateWhStatus", adminUser: s.username, adminPass: s.password, updates: updates.slice(i, i + CHUNK) });
           if (!res.ok) throw new Error(res.error || "Update failed.");
           totalUpd += res.updatedCount || 0;
           totalCons += res.consumerUpdatedCount || 0;
           totalPres += res.preservedReturnCount || 0;
         }
-
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
         msg.innerText = `✅ Done! ${totalUpd} status updated, ${totalCons} Consumer No updated. (Returned preserved: ${totalPres})`;
         $('whFileInput').value = '';
         loadDashboard(true);
-      } catch (e) {
+      } catch(e) {
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-red-50 text-red-700 border border-red-200";
         msg.innerText = `❌ ${e.message}`;
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "Update Status";
-      }
+      } finally { btn.disabled = false; btn.innerText = "Update Status"; }
     }
-    
+
     // ADMIN USERS
     function renderDivCbs(sel = ["ALL"]) {
       const isAll = sel.includes("ALL"); $('admAllDivsCheck').checked = isAll;
@@ -735,10 +704,10 @@
         box.innerHTML = list.length ? list.map(u => `<div data-u="${esc(u.username)}" data-r="${esc(u.role)}" data-s="${esc(u.status)}" data-d="${esc((u.allowedDivisions||['ALL']).join('|'))}" class="user-row py-2 flex justify-between items-center cursor-pointer hover:bg-slate-50">
           <div><b>${esc(u.username)}</b> <span class="text-[10px] bg-blue-50 text-blue-800 px-1.5 py-0.5 rounded font-semibold">${esc(u.role)}</span></div>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded ${u.status==='Active'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${esc(u.status)}</span></div>`).join('') : `<p class="text-slate-400 py-3 text-center">No users yet.</p>`;
-        box.querySelectorAll('.user-row').forEach(el => el.onclick = () => {
+        box.querySelectorAll('.user-row').forEach(el => el.addEventListener('click', () => {
           $('userFormHeading').innerText = "Edit User"; $('admTargetUser').value = el.dataset.u; $('admTargetPass').value = '';
           $('admTargetRole').value = el.dataset.r; $('admTargetStatus').value = el.dataset.s; renderDivCbs(el.dataset.d.split("|").filter(Boolean)); toggleDivAssign();
-        });
+        }));
       } catch(e) { box.innerHTML = `<p class="text-red-600 py-2 text-center">Error.</p>`; }
     }
 
@@ -777,7 +746,7 @@
       const inp = $(type==='di'?'diNameInput':'techNameInput'), box = $(type==='di'?'diDropdown':'techDropdown'), list = type==='di'?masterDiList:masterTechList;
       const q = inp.value.trim().toUpperCase(), f = list.filter(i => i.toUpperCase().includes(q));
       box.innerHTML = f.length ? f.map(i => `<div class="dd-it px-3 py-1.5 font-semibold hover:bg-blue-50 cursor-pointer" data-v="${esc(i)}">${esc(i)}</div>`).join('') : `<div class="px-3 py-1.5 text-slate-400">No match</div>`;
-      box.querySelectorAll('.dd-it').forEach(el => el.onmousedown = () => { inp.value = el.dataset.v; box.classList.add('hidden'); });
+      box.querySelectorAll('.dd-it').forEach(el => el.addEventListener('mousedown', () => { inp.value = el.dataset.v; box.classList.add('hidden'); }));
       box.classList.remove('hidden');
     }
     function toggleLock() {
@@ -833,7 +802,7 @@
       $('issuedListContainer').innerHTML = c ? issuedRecords.map(i => `<div class="py-1.5 flex justify-between items-center gap-2">
         <div class="min-w-0 truncate"><span class="text-[9px] font-bold px-1 py-0.5 rounded ${i.txType==='return'?'bg-amber-100 text-amber-800':'bg-blue-100 text-blue-800'}">${i.txType.toUpperCase()}</span> <b class="font-mono">${esc(i.serial)}</b> <span class="text-slate-500">${esc(i.technician)}</span></div>
         <button type="button" data-id="${i.id}" class="del-q text-red-500 font-bold px-1">✕</button></div>`).join('') : `<p class="text-slate-400 text-center py-3">Queue empty.</p>`;
-      $('issuedListContainer').querySelectorAll('.del-q').forEach(b => b.onclick = () => { issuedRecords = issuedRecords.filter(r => r.id !== +b.dataset.id); localStorage.setItem("issuedMetersLog_V4", JSON.stringify(issuedRecords)); renderIssuedList(); });
+      $('issuedListContainer').querySelectorAll('.del-q').forEach(b => b.addEventListener('click', () => { issuedRecords = issuedRecords.filter(r => r.id !== +b.dataset.id); localStorage.setItem("issuedMetersLog_V4", JSON.stringify(issuedRecords)); renderIssuedList(); }));
     }
 
     async function syncIssued() {
@@ -1079,67 +1048,68 @@
       if (h5) { const id = prev==='qc'?'qcReader':'issueReader'; h5.stop().catch(()=>{}).finally(()=>{ $(id).innerHTML=""; $(id).classList.add('hidden'); h5=null; }); }
     }
 
-    // EVENTS
-    $('loginBtn').onclick = handleLogin;
+    // EVENTS (ALL SAFE addEventListener - NO KEY BLOCKING)
+    $('loginBtn').addEventListener('click', e => { e.preventDefault(); handleLogin(); });
     $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
-    $('logoutBtn').onclick = () => logoutUser(false);
-    $('topAdminBtn').onclick = () => switchWs('users');
-    document.querySelectorAll('.ws-btn').forEach(b => b.onclick = () => switchWs(b.dataset.ws));
-    $('dashMonthFilter').onchange = renderDashboard;
-    $('refreshDashBtn').onclick = () => loadDashboard(false);
-    $('myStatusFilter').onchange = () => renderMyMeters(getMonthRecs());
-    document.querySelectorAll('.dtab-btn').forEach(b => b.onclick = () => {
-      document.querySelectorAll('.dtab-btn').forEach(x => x.className = x===b ? "dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm" : "dtab-btn py-2 rounded-lg text-slate-600");
+    $('logoutBtn').addEventListener('click', () => logoutUser(false));
+    $('topAdminBtn').addEventListener('click', () => switchWs('users'));
+    document.querySelectorAll('.ws-btn').forEach(b => b.addEventListener('click', () => switchWs(b.dataset.ws)));
+
+    $('dashMonthFilter').addEventListener('change', renderDashboard);
+    $('refreshDashBtn').addEventListener('click', () => loadDashboard(false));
+    $('myStatusFilter').addEventListener('change', () => renderMyMeters(getMonthRecs()));
+    document.querySelectorAll('.dtab-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.dtab-btn').forEach(x => x.className = x === b ? "dtab-btn py-2 rounded-lg bg-white text-blue-900 shadow-sm" : "dtab-btn py-2 rounded-lg text-slate-600");
       document.querySelectorAll('.dtab-panel').forEach(p => p.classList.add('hidden'));
-      $('dtab-'+b.dataset.dtab).classList.remove('hidden');
+      $('dtab-' + b.dataset.dtab).classList.remove('hidden');
+    }));
+    $('techProgressFilter').addEventListener('input', () => renderTechProgress());
+    $('techSortSelect').addEventListener('change', () => renderTechProgress());
+    $('meterSearchBtn').addEventListener('click', searchMeter);
+    $('meterSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchMeter(); } });
+    ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).addEventListener('change', updateExpCount));
+    $('resetFiltersBtn').addEventListener('click', () => { ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).value = ''); updateExpCount(); });
+    $('downloadFilteredCsvBtn').addEventListener('click', downloadCsv);
+
+    $('whUploadBtn').addEventListener('click', uploadWhReport);
+    $('admTargetRole').addEventListener('change', toggleDivAssign);
+    $('admAllDivsCheck').addEventListener('change', e => document.querySelectorAll('.adm-div-cb').forEach(c => { c.checked = e.target.checked; c.disabled = e.target.checked; }));
+    $('clearUserFormBtn').addEventListener('click', resetUserForm);
+    $('reloadUsersBtn').addEventListener('click', loadUsers);
+    $('saveUserBtn').addEventListener('click', saveUser);
+
+    $('txModeIssueBtn').addEventListener('click', () => setTxMode('issue'));
+    $('txModeReturnBtn').addEventListener('click', () => setTxMode('return'));
+    $('lockFormBtn').addEventListener('click', toggleLock);
+    $('diNameInput').addEventListener('focus', () => filterDD('di'));
+    $('diNameInput').addEventListener('input', () => filterDD('di'));
+    $('techNameInput').addEventListener('focus', () => filterDD('tech'));
+    $('techNameInput').addEventListener('input', () => filterDD('tech'));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#diFieldGroup')) $('diDropdown').classList.add('hidden');
+      if (!e.target.closest('#techFieldGroup')) $('techDropdown').classList.add('hidden');
     });
-    $('techProgressFilter').oninput = () => renderTechProgress();
-    $('techSortSelect').onchange = () => renderTechProgress();
-        $('meterSearchBtn').addEventListener('click', searchMeter);
-    $('meterSearchInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        searchMeter();
-      }
-    });
-    ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).onchange = updateExpCount);
-    $('resetFiltersBtn').onclick = () => { ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).value=''); updateExpCount(); };
-    $('downloadFilteredCsvBtn').onclick = downloadCsv;
+    $('issueModeSingleBtn').addEventListener('click', () => setIssueMode('single'));
+    $('issueModeContBtn').addEventListener('click', () => setIssueMode('continuous'));
+    $('issueScanBtn').addEventListener('click', () => startScanner('issue'));
+    $('issueManualBtn').addEventListener('click', () => issueMeters($('issueManualInput').value, false));
+    $('issueManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); issueMeters($('issueManualInput').value, false); } });
+    $('clearIssueLogBtn').addEventListener('click', () => { if (confirm("Clear queue?")) { issuedRecords = []; localStorage.removeItem("issuedMetersLog_V4"); $('issueResultCard').classList.add('hidden'); renderIssuedList(); } });
+    $('syncSheetBtn').addEventListener('click', syncIssued);
 
-    $('whUploadBtn').onclick = uploadWhReport;
-    $('admTargetRole').onchange = toggleDivAssign;
-    $('admAllDivsCheck').onchange = e => document.querySelectorAll('.adm-div-cb').forEach(c => { c.checked = e.target.checked; c.disabled = e.target.checked; });
-    $('clearUserFormBtn').onclick = resetUserForm;
-    $('reloadUsersBtn').onclick = loadUsers;
-    $('saveUserBtn').onclick = saveUser;
-
-    $('txModeIssueBtn').onclick = () => setTxMode('issue');
-    $('txModeReturnBtn').onclick = () => setTxMode('return');
-    $('lockFormBtn').onclick = toggleLock;
-    $('diNameInput').onfocus = $('diNameInput').oninput = () => filterDD('di');
-    $('techNameInput').onfocus = $('techNameInput').oninput = () => filterDD('tech');
-    document.onclick = e => { if (!e.target.closest('#diFieldGroup')) $('diDropdown').classList.add('hidden'); if (!e.target.closest('#techFieldGroup')) $('techDropdown').classList.add('hidden'); };
-    $('issueModeSingleBtn').onclick = () => setIssueMode('single');
-    $('issueModeContBtn').onclick = () => setIssueMode('continuous');
-    $('issueScanBtn').onclick = () => startScanner('issue');
-    $('issueManualBtn').onclick = () => issueMeters($('issueManualInput').value, false);
-    $('issueManualInput').onkeydown = e => e.key==='Enter' && issueMeters(e.target.value, false);
-    $('clearIssueLogBtn').onclick = () => { if (confirm("Clear queue?")) { issuedRecords=[]; localStorage.removeItem("issuedMetersLog_V4"); $('issueResultCard').classList.add('hidden'); renderIssuedList(); } };
-    $('syncSheetBtn').onclick = syncIssued;
-
-    $('qcSyncCloudBtn').onclick = syncQcCloud;
-    $('qcFileInput').onchange = handleQcUpload;
-    $('qcModeSingleBtn').onclick = () => setQcMode('single');
-    $('qcModeContBtn').onclick = () => setQcMode('continuous');
-    $('qcScanBtn').onclick = () => startScanner('qc');
-    $('qcSearchBtn').onclick = () => searchQc($('qcManualInput').value);
-    $('qcManualInput').onkeydown = e => e.key==='Enter' && searchQc(e.target.value);
-    $('clearQcLogBtn').onclick = () => { if (qcDb && confirm("Clear QC list?")) { const tx = qcDb.transaction("scanned_log","readwrite"); tx.objectStore("scanned_log").clear(); tx.oncomplete = updateQcCount; } };
-    $('downloadQcCsvBtn').onclick = downloadQcCsv;
+    $('qcSyncCloudBtn').addEventListener('click', syncQcCloud);
+    $('qcFileInput').addEventListener('change', handleQcUpload);
+    $('qcModeSingleBtn').addEventListener('click', () => setQcMode('single'));
+    $('qcModeContBtn').addEventListener('click', () => setQcMode('continuous'));
+    $('qcScanBtn').addEventListener('click', () => startScanner('qc'));
+    $('qcSearchBtn').addEventListener('click', () => searchQc($('qcManualInput').value));
+    $('qcManualInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchQc($('qcManualInput').value); } });
+    $('clearQcLogBtn').addEventListener('click', () => { if (qcDb && confirm("Clear QC list?")) { const tx = qcDb.transaction("scanned_log", "readwrite"); tx.objectStore("scanned_log").clear(); tx.oncomplete = updateQcCount; } });
+    $('downloadQcCsvBtn').addEventListener('click', downloadQcCsv);
 
     ['issue','qc'].forEach(p => {
-      $(p+"TorchBtn").onclick = async e => { e.stopPropagation(); if (!track) return; torch = !torch; await track.applyConstraints({ advanced: [{ torch }] }).catch(()=>{}); $(p+"TorchBtn").innerText = torch ? "On" : "Flash"; };
-      $(p+"ZoomBtn").onclick = async e => { e.stopPropagation(); if (!track || maxZ<=1) return; zoom = zoom===1 ? Math.min(2,maxZ) : 1; await track.applyConstraints({ advanced: [{ zoom }] }).catch(()=>{}); $(p+"ZoomBtn").innerText = `${zoom}x`; };
+      $(p+"TorchBtn").addEventListener('click', async e => { e.stopPropagation(); if (!track) return; torch = !torch; await track.applyConstraints({ advanced: [{ torch }] }).catch(()=>{}); $(p+"TorchBtn").innerText = torch ? "On" : "Flash"; });
+      $(p+"ZoomBtn").addEventListener('click', async e => { e.stopPropagation(); if (!track || maxZ <= 1) return; zoom = zoom === 1 ? Math.min(2, maxZ) : 1; await track.applyConstraints({ advanced: [{ zoom }] }).catch(()=>{}); $(p+"ZoomBtn").innerText = `${zoom}x`; });
     });
 
     if (getSess()) enterApp();
