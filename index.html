@@ -643,14 +643,31 @@
     }
 
     // WH REPORT UPLOAD (ADMIN ONLY - XLSX / CSV)
-    async function uploadWhReport() {
-      const s = getSess(); if (!s || s.role !== "Admin") return;
+        async function uploadWhReport() {
+      const s = getSess();
+      if (!s || s.role !== "Admin") return;
       const file = $('whFileInput').files[0], msg = $('whStatusMsg'), btn = $('whUploadBtn');
       if (!file) return alert("Select WH Report (.xlsx / .csv) first.");
-      btn.disabled = true; btn.innerText = "Reading...";
-      msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-800"; msg.innerText = "⏳ Parsing WH Report..."; msg.classList.remove('hidden');
+
+      btn.disabled = true;
+      btn.innerText = "Reading...";
+      msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-800";
+      msg.innerText = "⏳ Parsing & matching WH Report locally...";
+      msg.classList.remove('hidden');
 
       try {
+        if (!sheetRecords.length) await loadDashboard(true);
+
+        const issuedMap = new Map();
+        sheetRecords.forEach(r => {
+          if (r.serial) {
+            issuedMap.set(r.serial.toUpperCase(), {
+              status: r.status,
+              consumerNo: r.consumerNo || ""
+            });
+          }
+        });
+
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: "array" });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
@@ -662,32 +679,61 @@
         const kConsumer = findKey(rows[0], ["consumer no", "consumer number", "consumer id"]);
         if (!kSerial || !kStatus) throw new Error("Columns 'Meter Serial No' and 'Installation Status' not found.");
 
-        const updates = rows.map(r => ({
-          serial: String(r[kSerial] || "").trim().toUpperCase(),
-          status: String(r[kStatus] || "").trim(),
-          consumerNo: kConsumer ? String(r[kConsumer] || "").trim() : ""
-        })).filter(u => u.serial);
+        const updates = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const serial = String(r[kSerial] || "").trim().toUpperCase();
+          if (!serial || !issuedMap.has(serial)) continue;
 
-        let totalUpd = 0, totalCons = 0, totalPres = 0;
-        const CHUNK = 5000;
-        for (let i = 0; i < updates.length; i += CHUNK) {
-          btn.innerText = `Syncing ${Math.min(i+CHUNK, updates.length)}/${updates.length}...`;
-          const res = await apiCall({ action: "updateWhStatus", adminUser: s.username, adminPass: s.password, updates: updates.slice(i, i + CHUNK) });
-          if (!res.ok) throw new Error(res.error || "Update failed.");
-          totalUpd += res.updatedCount || 0;
-          totalCons += res.consumerUpdatedCount || 0;
-          totalPres += res.preservedReturnCount || 0;
+          const rawSt = String(r[kStatus] || "").trim();
+          const stLow = rawSt.toLowerCase();
+
+          // Ignore blank or #N/A / #NA (mostly SMC boxes)
+          if (!rawSt || stLow === "#n/a" || stLow === "#na" || stLow === "n/a" || stLow === "na") continue;
+
+          const isInst = stLow.startsWith("installed") || stLow === "removed" || stLow === "mi done" || stLow === "completed";
+          const cNo = kConsumer ? String(r[kConsumer] || "").trim() : "";
+          const cur = issuedMap.get(serial);
+
+          if (isInst) {
+            if (cur.status === "Installed" && (!cNo || cur.consumerNo === cNo)) continue;
+            updates.push({ serial, status: rawSt, consumerNo: cNo });
+          } else if (cur.status !== "Returned to Warehouse" && cur.status !== "Not Installed") {
+            updates.push({ serial, status: "Not Installed", consumerNo: "" });
+          }
         }
+
+        if (!updates.length) {
+          msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
+          msg.innerText = `✅ Checked ${rows.length.toLocaleString()} WH rows. Everything is already up to date!`;
+          $('whFileInput').value = '';
+          return;
+        }
+
+        btn.innerText = `Updating ${updates.length}...`;
+        msg.innerText = `⚡ Sending only ${updates.length} matching updates to Google Sheet...`;
+
+        const res = await apiCall({
+          action: "updateWhStatus",
+          adminUser: s.username,
+          adminPass: s.password,
+          updates
+        });
+        if (!res.ok) throw new Error(res.error || "Update failed.");
+
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
-        msg.innerText = `✅ Done! ${totalUpd} meter(s) marked Installed, ${totalCons} Consumer No updated. (Returned preserved: ${totalPres})`;
+        msg.innerText = `✅ Fast Sync Done! Scanned ${rows.length.toLocaleString()} rows → ${res.updatedCount || 0} status updated, ${res.consumerUpdatedCount || 0} Consumer No updated.`;
         $('whFileInput').value = '';
         loadDashboard(true);
-      } catch(e) {
+      } catch (e) {
         msg.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-red-50 text-red-700 border border-red-200";
         msg.innerText = `❌ ${e.message}`;
-      } finally { btn.disabled = false; btn.innerText = "Update Status"; }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Update Status";
+      }
     }
-
+    
     // ADMIN USERS
     function renderDivCbs(sel = ["ALL"]) {
       const isAll = sel.includes("ALL"); $('admAllDivsCheck').checked = isAll;
