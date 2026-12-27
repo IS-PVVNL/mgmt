@@ -1069,8 +1069,13 @@
     });
     $('techProgressFilter').oninput = () => renderTechProgress();
     $('techSortSelect').onchange = () => renderTechProgress();
-    $('meterSearchBtn').onclick = searchMeter;
-    $('meterSearchInput').onkeydown = e => e.key==='Enter' && searchMeter();
+        $('meterSearchBtn').addEventListener('click', searchMeter);
+    $('meterSearchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchMeter();
+      }
+    });
     ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).onchange = updateExpCount);
     $('resetFiltersBtn').onclick = () => { ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).value=''); updateExpCount(); };
     $('downloadFilteredCsvBtn').onclick = downloadCsv;
