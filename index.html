@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Smart Meter Portal</title>
+  <title>Smart Meter Issue Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -30,16 +30,23 @@
 
   <!-- LOGIN -->
   <div id="loginScreen" style="display:flex" class="fixed inset-0 bg-slate-900/95 z-50 items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
-      <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-11 mx-auto rounded">
-      <div>
-        <h2 class="text-lg font-bold text-slate-900">Smart Meter Portal</h2>
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-7 space-y-5">
+      <div class="text-center space-y-2">
+        <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-12 mx-auto rounded">
+        <h2 class="text-xl font-extrabold text-slate-900">Smart Meter Issue Portal</h2>
+        <p class="text-xs text-slate-500">Sign in with your assigned User ID</p>
       </div>
-      <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-2.5 text-left">
-        <input type="text" id="userInput" name="username" autocomplete="username" placeholder="Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
-        <input type="password" id="passInput" name="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+      <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-3.5 text-left">
+        <div>
+          <label for="userInput" class="block text-xs font-bold text-slate-600 mb-1">Username</label>
+          <input type="text" id="userInput" name="username" autocomplete="username" placeholder="Enter Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+        <div>
+          <label for="passInput" class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+          <input type="password" id="passInput" name="password" autocomplete="current-password" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
         <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
-        <button type="submit" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm shadow">Sign In</button>
+        <button type="submit" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow">Sign In</button>
       </form>
     </div>
   </div>
@@ -47,11 +54,11 @@
   <!-- APP -->
   <div id="appContainer" style="display:none">
     <header class="bg-blue-900 text-white px-3 py-2.5 shadow sticky top-0 z-40">
-      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-7 rounded bg-white/10 p-0.5 shrink-0">
           <div class="min-w-0">
-            <h1 class="text-[13px] font-bold leading-tight truncate">Smart Meter Portal</h1>
+            <h1 class="text-[13px] font-bold leading-tight truncate">Smart Meter Issue Portal</h1>
             <span class="text-[10px] text-blue-200 block truncate"><b id="activeUserLabel" class="text-white"></b> • <span id="activeRoleBadge" class="bg-blue-800 px-1.5 py-0.5 rounded text-[9px] uppercase"></span></span>
           </div>
         </div>
@@ -60,7 +67,7 @@
           <button type="button" id="logoutBtn" class="bg-slate-800 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">Logout</button>
         </div>
       </div>
-      <div id="workspaceNav" class="max-w-3xl mx-auto mt-2 grid gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold">
+      <div id="workspaceNav" class="max-w-6xl mx-auto mt-2 grid gap-1.5 bg-blue-950/60 p-1 rounded-xl text-[11px] font-bold">
         <button type="button" id="navDashboardBtn" data-ws="dashboard" class="ws-btn py-1.5 rounded-lg bg-white text-blue-950 shadow-sm">📊 Stock</button>
         <button type="button" id="navIssueBtn" data-ws="issue" class="ws-btn py-1.5 rounded-lg text-blue-100">📷 Issue / Return</button>
         <button type="button" id="navQcBtn" data-ws="qc" class="ws-btn py-1.5 rounded-lg text-blue-100">✅ Offline QC</button>
@@ -68,7 +75,7 @@
     </header>
 
     <!-- WS 1: DASHBOARD / TECHNICIAN STOCK -->
-    <div id="ws-dashboard" style="display:none" class="ws-panel max-w-3xl mx-auto p-3.5 space-y-3">
+    <div id="ws-dashboard" style="display:none" class="ws-panel max-w-6xl mx-auto p-3.5 space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold text-blue-900">📅 Month:</span>
@@ -102,12 +109,12 @@
       <div id="dashChartsWrap" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
           <span class="text-xs font-bold text-blue-900 uppercase block mb-2">Status Overview</span>
-          <div class="relative h-48"><canvas id="statusDonutChart"></canvas></div>
+          <div class="relative h-56"><canvas id="statusDonutChart"></canvas></div>
           <div id="donutLegendBox" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-semibold pt-2"></div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
           <span class="text-xs font-bold text-blue-900 uppercase block mb-2">Day-wise Issued Meters</span>
-          <div class="relative h-52"><canvas id="dayWiseComboChart"></canvas></div>
+          <div class="relative h-56"><canvas id="dayWiseComboChart"></canvas></div>
         </div>
       </div>
 
@@ -139,7 +146,7 @@
             </select>
           </div>
           <input type="text" id="techProgressFilter" placeholder="Filter Technician or Division..." class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50">
-          <div id="techProgressList" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
+          <div id="techProgressList" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[55vh] overflow-y-auto"></div>
         </div>
 
         <div id="myMetersCard" style="display:none" class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
@@ -171,12 +178,12 @@
           <span class="font-bold text-blue-900 uppercase">Download Report</span>
           <button type="button" id="resetFiltersBtn" class="text-[11px] font-semibold text-blue-700">Reset</button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
           <input type="date" id="expFromDate" class="border rounded-xl px-2 py-1.5 bg-slate-50">
           <input type="date" id="expToDate" class="border rounded-xl px-2 py-1.5 bg-slate-50">
           <select id="expTechFilter" class="border rounded-xl px-2 py-1.5 bg-slate-50"><option value="">All Technicians</option></select>
           <select id="expDivFilter" class="border rounded-xl px-2 py-1.5 bg-slate-50"><option value="">All Divisions</option></select>
-          <select id="expStatusFilter" class="border rounded-xl px-2 py-1.5 bg-slate-50 col-span-2">
+          <select id="expStatusFilter" class="border rounded-xl px-2 py-1.5 bg-slate-50 col-span-2 md:col-span-4">
             <option value="">All Statuses</option>
             <option value="Installed">Installed</option>
             <option value="Not Installed">Not Installed</option>
@@ -311,13 +318,13 @@
     </section>
 
     <!-- WS 4: ADMIN PANEL (WH REPORT UPDATE + USERS) -->
-    <section id="ws-users" style="display:none" class="ws-panel max-w-2xl mx-auto p-3.5 space-y-3.5">
+    <section id="ws-users" style="display:none" class="ws-panel max-w-3xl mx-auto p-3.5 space-y-3.5">
       <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between border-b pb-1.5">
           <span class="text-xs font-bold text-emerald-800 uppercase">📦 Warehouse (WH) Report Update</span>
           <span class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">.xlsx / .csv</span>
         </div>
-        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> (10 compact columns, gzip fast sync) to update <b>Issued_Meters</b> &amp; save snapshot on Drive for fallback meter search.</p>
+        <p class="text-[11px] text-slate-600">Upload <b>WH Report</b> (10 compact columns, gzip fast sync) to update <b>Issued_Meters</b> &amp; save snapshot on Drive for meter search.</p>
         <div class="flex flex-wrap items-center gap-2">
           <input type="file" id="whFileInput" accept=".xlsx,.xls,.csv" class="flex-1 text-xs border rounded-xl p-1.5 bg-slate-50">
           <button type="button" id="whUploadBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">Update Status</button>
@@ -358,6 +365,29 @@
     </section>
   </div>
 
+  <!-- TECHNICIAN STOCK MODAL -->
+  <div id="techStockModal" style="display:none" class="fixed inset-0 bg-slate-900/70 z-50 items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="bg-blue-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="modalTechName" class="text-sm font-bold truncate">Technician Stock</h3>
+          <span id="modalTechStats" class="text-[11px] text-blue-200 block"></span>
+        </div>
+        <button type="button" id="closeTechModalBtn" class="bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg">✕</button>
+      </div>
+      <div class="px-4 py-2 border-b bg-slate-50 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-600">Filter Status:</span>
+        <select id="modalTechStatusFilter" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold bg-white">
+          <option value="ALL">All</option>
+          <option value="Not Installed">Pending</option>
+          <option value="Installed">Installed</option>
+          <option value="Returned to Warehouse">Returned</option>
+        </select>
+      </div>
+      <div id="modalTechMetersList" class="p-3 divide-y overflow-y-auto flex-1 text-xs"></div>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6WBEPGl-FThARo17ITpkSZtfyFhFr9PuxXv6meqWKcSVNAC6INBuNDT1QdPKypuANTg/exec";
     if (window.ChartDataLabels) Chart.register(ChartDataLabels);
@@ -366,7 +396,7 @@
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getSess = () => { try { return JSON.parse(sessionStorage.getItem("meterAppSession")); } catch(e) { return null; } };
 
-    let audioCtx = null, currentTxType = "issue", isLocked = false;
+    let audioCtx = null, currentTxType = "issue", isLocked = false, activeModalTech = "";
     let issueScanMode = localStorage.getItem("issueScanMode") || "continuous";
     let qcScanMode = localStorage.getItem("qcScanMode") || "single";
     let issuedRecords = JSON.parse(localStorage.getItem("issuedMetersLog_V4") || "[]");
@@ -533,16 +563,38 @@
       $('donutLegendBox').innerHTML = labels.map((l,i) => `<span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${colors[i]}"></i>${l}: <b>${vals[i]}</b></span>`).join('');
 
       const dayMap = new Map();
-      active.forEach(r => { const iso = toISO(r.date); if (!iso) return; if (!dayMap.has(iso)) dayMap.set(iso, { iso, label: r.date, c: 0, t: new Set() }); const e = dayMap.get(iso); e.c++; if (r.technician) e.t.add(r.technician.toUpperCase()); });
+      active.forEach(r => { const iso = toISO(r.date); if (!iso) return; if (!dayMap.has(iso)) dayMap.set(iso, { iso, label: r.date, c: 0 }); dayMap.get(iso).c++; });
       let days = Array.from(dayMap.values()).sort((a,b) => a.iso.localeCompare(b.iso));
       if ($('dashMonthFilter').value === "ALL" && days.length > 25) days = days.slice(-25);
       if (comboInst) comboInst.destroy();
       comboInst = new Chart($('dayWiseComboChart').getContext('2d'), {
-        data: { labels: days.map(d=>d.label), datasets: [
-          { type: 'bar', label: 'Meters', data: days.map(d=>d.c), backgroundColor: '#0050ef', datalabels: { color: '#fff', font: { size: 9, weight: 'bold' }, formatter: v=>v>0?v:'' } },
-          { type: 'line', label: 'Techs', data: days.map(d=>d.t.size), borderColor: '#16a34a', backgroundColor: '#16a34a', borderWidth: 2, pointRadius: 3, yAxisID: 'y1', datalabels: { display: false } }
-        ] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { font: { size: 9 } } }, y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { stepSize: 1 } } } }
+        type: 'bar',
+        data: {
+          labels: days.map(d => d.label),
+          datasets: [{
+            label: 'Issued Meters',
+            data: days.map(d => d.c),
+            backgroundColor: '#1d4ed8',
+            borderRadius: 6,
+            datalabels: {
+              anchor: 'end',
+              align: 'top',
+              color: '#1e3a8a',
+              font: { size: 10, weight: 'bold' },
+              formatter: v => v > 0 ? v : ''
+            }
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
       });
     }
 
@@ -564,31 +616,66 @@
       let list = Array.from(m.values()).map(x => ({ ...x, pend: x.i - x.inst, rate: x.i ? Math.round(x.inst/x.i*100) : 0, dStr: [...x.divs].join(", ") }));
       if (q) list = list.filter(x => x.t.toUpperCase().includes(q) || x.dStr.toUpperCase().includes(q));
       list.sort((a,b) => sort==="aging" ? b.age7-a.age7||b.pend-a.pend : sort==="issued" ? b.i-a.i : sort==="rate" ? b.rate-a.rate : b.pend-a.pend);
-      $('techProgressList').innerHTML = list.length ? list.map(x => `<div class="border rounded-xl p-2.5 bg-slate-50 text-xs space-y-1.5">
+      $('techProgressList').innerHTML = list.length ? list.map(x => `<div data-tech="${esc(x.t)}" class="tech-card cursor-pointer hover:border-blue-500 transition border rounded-xl p-2.5 bg-slate-50 text-xs space-y-1.5">
         <div class="flex justify-between gap-2"><div class="min-w-0"><b class="block truncate">${esc(x.t)}</b><span class="text-[10px] text-slate-500 block truncate">${esc(x.dStr)}</span></div><span class="text-[10px] font-bold bg-white border px-1.5 py-0.5 rounded h-fit">${x.rate}%</span></div>
         <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${x.rate>=80?'bg-emerald-500':x.rate>=40?'bg-blue-600':'bg-amber-500'}" style="width:${x.rate}%"></div></div>
-        <div class="flex justify-between text-[11px] font-semibold"><span>Iss: ${x.i}</span><span class="text-emerald-700">Inst: ${x.inst}</span><span class="text-red-600">Pend: ${x.pend}${x.age7?` (${x.age7} 7d+)`:''}</span></div></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">No records.</p>`;
+        <div class="flex justify-between text-[11px] font-semibold"><span>Iss: ${x.i}</span><span class="text-emerald-700">Inst: ${x.inst}</span><span class="text-red-600">Pend: ${x.pend}${x.age7?` (${x.age7} 7d+)`:''}</span></div></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4 col-span-2">No records.</p>`;
+
+      $('techProgressList').querySelectorAll('.tech-card').forEach(card => {
+        card.addEventListener('click', () => openTechModal(card.dataset.tech));
+      });
     }
 
-    // METER SEARCH (ISSUED_METERS + WH REPORT DRIVE FALLBACK WITH 10 COMPACT COLUMNS)
+    function openTechModal(techName) {
+      activeModalTech = techName;
+      $('modalTechName').innerText = techName;
+      $('modalTechStatusFilter').value = 'Not Installed';
+      renderTechModalList();
+      $('techStockModal').style.display = 'flex';
+    }
+    function renderTechModalList() {
+      const f = $('modalTechStatusFilter').value;
+      const all = getMonthRecs().filter(r => (r.technician || "Unknown") === activeModalTech);
+      const active = all.filter(r => r.status !== "Returned to Warehouse");
+      const inst = active.filter(r => r.status === "Installed").length;
+      const pend = active.filter(r => r.status === "Not Installed").length;
+      $('modalTechStats').innerText = `Issued: ${active.length} | Installed: ${inst} | Pending: ${pend}`;
+      const list = f === "ALL" ? all : all.filter(r => r.status === f);
+      $('modalTechMetersList').innerHTML = list.length ? list.map(m => {
+        const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
+        return `<div class="py-2 flex items-center justify-between gap-2">
+          <div><b class="font-mono text-blue-950">${esc(m.serial)}</b> <span class="text-[10px] text-slate-500">${esc(m.date)}</span>
+          <div class="text-[10px] text-slate-500">${esc(m.division)}${m.consumerNo ? ` • CN: <b class="text-slate-800 font-mono">${esc(m.consumerNo)}</b>` : ''}</div></div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>`;
+      }).join('') : `<p class="text-slate-400 text-center py-6">No meters in this status.</p>`;
+    }
+
+    // METER SEARCH:
+    // Admin / DI -> BOTH Issued_Meters + WH Report
+    // Technician -> ONLY WH Report
     async function searchMeter() {
       const q = ($('meterSearchInput').value || '').trim().toUpperCase();
       const box = $('meterSearchResult');
+      const s = getSess();
+      if (!s) return;
       if (!q) {
         box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Please enter a Meter Serial or Consumer No.</p>`;
         return;
       }
 
-      const hits = sheetRecords.filter(r =>
+      const isTech = s.role === "Technician";
+      const sheetHits = isTech ? [] : sheetRecords.filter(r =>
         String(r.serial || '').toUpperCase().includes(q) ||
         String(r.consumerNo || '').toUpperCase().includes(q)
       );
 
-      if (hits.length) {
-        box.innerHTML = hits.slice(0, 20).map(m => {
+      let html = "";
+      if (sheetHits.length) {
+        html += sheetHits.slice(0, 20).map(m => {
           const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : (m.status === "Returned to Warehouse" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800");
-          return `<div class="border border-slate-200 rounded-xl p-3 bg-slate-50 text-xs space-y-1">
+          return `<div class="border border-blue-200 rounded-xl p-3 bg-blue-50/40 text-xs space-y-1">
             <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
+            <div class="text-[10px] text-blue-800 font-semibold">📋 Source: Issued Meters Sheet</div>
             <div class="grid grid-cols-2 gap-1 pt-1">
               <span>Tech: <b>${esc(m.technician || '-')}</b></span>
               <span>Date: <b class="font-mono">${esc(m.date || '-')}</b></span>
@@ -596,37 +683,41 @@
               ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
             </div></div>`;
         }).join('');
-        return;
       }
 
-      const s = getSess();
-      if (!s) return;
-      box.innerHTML = `<p class="text-xs text-blue-700 text-center py-4 font-semibold">⏳ Not in Issued sheet. Checking Warehouse Report...</p>`;
+      box.innerHTML = html + `<p class="text-xs text-amber-700 text-center py-3 font-semibold">⏳ Searching Warehouse Report...</p>`;
+
       try {
         const res = await apiCall({ action: "searchWhMeter", username: s.username, password: s.password, query: q });
-        if (!res.ok || !res.results || !res.results.length) {
-          box.innerHTML = `<p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold">No record found for "${esc(q)}" in Issued sheet or WH Report.</p>`;
-          return;
+        const whHits = (res.ok && Array.isArray(res.results)) ? res.results : [];
+
+        if (whHits.length) {
+          html += whHits.map(m => {
+            const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+            return `<div class="border border-amber-200 rounded-xl p-3 bg-amber-50/40 text-xs space-y-1">
+              <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
+              <div class="text-[10px] text-amber-800 font-semibold">📦 Source: Warehouse Report</div>
+              <div class="grid grid-cols-2 gap-1 pt-1">
+                <span>WH Status: <b>${esc(m.rawStatus || m.status)}</b></span>
+                ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
+                ${m.division ? `<span>Division: <b>${esc(m.division)}</b></span>` : ''}
+                ${m.phase ? `<span>Phase: <b>${esc(m.phase)}</b></span>` : ''}
+                ${m.techName ? `<span>Tech: <b>${esc(m.techName)}</b></span>` : ''}
+                ${m.contractorName ? `<span>Contractor: <b>${esc(m.contractorName)}</b></span>` : ''}
+                ${m.installDate ? `<span>Inst Date: <b class="font-mono">${esc(m.installDate)}</b></span>` : ''}
+                ${m.criNo ? `<span>CRI No: <b class="font-mono">${esc(m.criNo)}</b></span>` : ''}
+                ${m.criStatus ? `<span>CRI Status: <b>${esc(m.criStatus)}</b></span>` : ''}
+              </div></div>`;
+          }).join('');
         }
-        box.innerHTML = res.results.map(m => {
-          const badge = m.status === "Installed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
-          return `<div class="border border-amber-200 rounded-xl p-3 bg-amber-50/40 text-xs space-y-1">
-            <div class="flex justify-between items-center gap-2"><b class="font-mono text-sm text-blue-950">${esc(m.serial)}</b><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(m.status)}</span></div>
-            <div class="text-[10px] text-amber-800 font-semibold">📦 Source: Warehouse Report (Not in Issued sheet)</div>
-            <div class="grid grid-cols-2 gap-1 pt-1">
-              <span>WH Status: <b>${esc(m.rawStatus || m.status)}</b></span>
-              ${m.consumerNo ? `<span>Consumer: <b class="font-mono text-emerald-700">${esc(m.consumerNo)}</b></span>` : ''}
-              ${m.division ? `<span>Division: <b>${esc(m.division)}</b></span>` : ''}
-              ${m.phase ? `<span>Phase: <b>${esc(m.phase)}</b></span>` : ''}
-              ${m.techName ? `<span>Tech: <b>${esc(m.techName)}</b></span>` : ''}
-              ${m.contractorName ? `<span>Contractor: <b>${esc(m.contractorName)}</b></span>` : ''}
-              ${m.installDate ? `<span>Inst Date: <b class="font-mono">${esc(m.installDate)}</b></span>` : ''}
-              ${m.criNo ? `<span>CRI No: <b class="font-mono">${esc(m.criNo)}</b></span>` : ''}
-              ${m.criStatus ? `<span>CRI Status: <b>${esc(m.criStatus)}</b></span>` : ''}
-            </div></div>`;
-        }).join('');
+
+        if (!html) {
+          box.innerHTML = `<p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold">No record found for "${esc(q)}"${isTech ? " in WH Report" : " in Issued sheet or WH Report"}.</p>`;
+        } else {
+          box.innerHTML = html;
+        }
       } catch (e) {
-        box.innerHTML = `<p class="text-xs text-red-600 text-center py-4 font-semibold">Error searching WH Report.</p>`;
+        box.innerHTML = html || `<p class="text-xs text-red-600 text-center py-4 font-semibold">Error searching WH Report.</p>`;
       }
     }
 
@@ -1120,7 +1211,7 @@
       if (h5) { const id = prev==='qc'?'qcReader':'issueReader'; h5.stop().catch(()=>{}).finally(()=>{ $(id).innerHTML=""; $(id).classList.add('hidden'); h5=null; }); }
     }
 
-    // EVENTS (ALL SAFE addEventListener - NO KEY BLOCKING)
+    // EVENTS
     $('loginBtn').addEventListener('click', e => { e.preventDefault(); handleLogin(); });
     $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
     $('logoutBtn').addEventListener('click', () => logoutUser(false));
@@ -1137,6 +1228,9 @@
     }));
     $('techProgressFilter').addEventListener('input', () => renderTechProgress());
     $('techSortSelect').addEventListener('change', () => renderTechProgress());
+    $('closeTechModalBtn').addEventListener('click', () => $('techStockModal').style.display = 'none');
+    $('modalTechStatusFilter').addEventListener('change', renderTechModalList);
+    $('techStockModal').addEventListener('click', e => { if (e.target === $('techStockModal')) $('techStockModal').style.display = 'none'; });
     $('meterSearchBtn').addEventListener('click', searchMeter);
     $('meterSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchMeter(); } });
     ['expFromDate','expToDate','expTechFilter','expDivFilter','expStatusFilter'].forEach(id => $(id).addEventListener('change', updateExpCount));
