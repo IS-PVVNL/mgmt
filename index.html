@@ -598,20 +598,32 @@
               label: 'Installed',
               data: days.map(d => d.installed),
               backgroundColor: '#16a34a',
-              borderRadius: { bottomLeft: 4, bottomRight: 4 },
+              borderRadius: 4,
+              barPercentage: 0.45,
+              categoryPercentage: 0.85,
+              order: 1,
               datalabels: {
+                anchor: 'center',
+                align: 'center',
                 color: '#fff',
                 font: { size: 9, weight: 'bold' },
                 formatter: v => v > 0 ? v : ''
               }
             },
             {
-              label: 'Pending',
-              data: days.map(d => d.issued - d.installed),
-              backgroundColor: '#1d4ed8',
-              borderRadius: { topLeft: 4, topRight: 4 },
+              label: 'Issued',
+              data: days.map(d => d.issued),
+              backgroundColor: '#93c5fd',
+              borderColor: '#1d4ed8',
+              borderWidth: 1,
+              borderRadius: 5,
+              barPercentage: 0.85,
+              categoryPercentage: 0.85,
+              order: 2,
               datalabels: {
-                color: '#fff',
+                anchor: 'end',
+                align: 'top',
+                color: '#1e3a8a',
                 font: { size: 9, weight: 'bold' },
                 formatter: v => v > 0 ? v : ''
               }
@@ -621,20 +633,22 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
           plugins: {
             legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10, weight: 'bold' } } },
             tooltip: {
               callbacks: {
                 afterBody: items => {
                   const idx = items[0].dataIndex;
-                  return `Total Issued: ${days[idx].issued}`;
+                  const pend = days[idx].issued - days[idx].installed;
+                  return `Pending: ${pend}`;
                 }
               }
             }
           },
           scales: {
             x: { stacked: true, ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
-            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            y: { stacked: false, beginAtZero: true, ticks: { precision: 0 } }
           }
         }
       });
