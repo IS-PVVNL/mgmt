@@ -77,12 +77,13 @@
     <!-- WS 1: DASHBOARD / TECHNICIAN STOCK -->
     <div id="ws-dashboard" style="display:none" class="ws-panel max-w-6xl mx-auto p-3.5 space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold text-blue-900">📅 Month:</span>
           <select id="dashMonthFilter" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-bold bg-slate-50"><option value="ALL">All Months</option></select>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span id="dashScopeBadge" class="text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-1 rounded-lg">All Divisions</span>
+          <select id="dashDivFilter" style="display:none" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-bold bg-slate-50 max-w-[200px] sm:max-w-xs"><option value="ALL">All Divisions</option></select>
           <button type="button" id="refreshDashBtn" class="bg-blue-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl">🔄 Refresh</button>
         </div>
       </div>
@@ -476,6 +477,8 @@
       $('navIssueBtn').style.display = isTech ? "none" : "block";
       $('workspaceNav').style.gridTemplateColumns = isTech ? "repeat(2,minmax(0,1fr))" : "repeat(3,minmax(0,1fr))";
       $('dashScopeBadge').innerText = isTech ? "My Stock" : (isAdmin || s.allowedDivisions.includes("ALL") ? "All Divisions" : `${s.allowedDivisions.length} Div`);
+      $('dashScopeBadge').style.display = isTech ? "inline-block" : "none";
+      $('dashDivFilter').style.display = isTech ? "none" : "inline-block";
       $('dashChartsWrap').style.display = isTech ? "none" : "grid";
       $('divSummaryCard').style.display = isAdmin ? "block" : "none";
       $('techSummaryCard').style.display = isTech ? "none" : "block";
@@ -508,7 +511,13 @@
           const cur = $('dashMonthFilter').value || "ALL";
           $('dashMonthFilter').innerHTML = `<option value="ALL">All Months</option>` + months.map(m => `<option value="${m}">${monthLbl(m)}</option>`).join('');
           if (cur === "ALL" || months.includes(cur)) $('dashMonthFilter').value = cur;
-          if (s.role !== "Technician") populateExportFilters();
+          if (s.role !== "Technician") {
+            const divs = [...new Set(sheetRecords.map(r => r.division).filter(Boolean))].sort();
+            const curDiv = $('dashDivFilter').value || "ALL";
+            $('dashDivFilter').innerHTML = `<option value="ALL">All Divisions</option>` + divs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+            if (curDiv === "ALL" || divs.includes(curDiv)) $('dashDivFilter').value = curDiv;
+            populateExportFilters();
+          }
           renderDashboard();
         }
       } catch(e) {} finally { if (!silent) { $('refreshDashBtn').disabled = false; $('refreshDashBtn').innerText = "🔄 Refresh"; } }
@@ -516,7 +525,12 @@
 
     function getMonthRecs() {
       const m = $('dashMonthFilter').value || "ALL";
-      return m === "ALL" ? sheetRecords : sheetRecords.filter(r => toISO(r.date).startsWith(m));
+      const d = ($('dashDivFilter') && $('dashDivFilter').value) || "ALL";
+      return sheetRecords.filter(r => {
+        if (m !== "ALL" && !toISO(r.date).startsWith(m)) return false;
+        if (d !== "ALL" && r.division !== d) return false;
+        return true;
+      });
     }
 
     function renderDashboard() {
@@ -563,36 +577,64 @@
       $('donutLegendBox').innerHTML = labels.map((l,i) => `<span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${colors[i]}"></i>${l}: <b>${vals[i]}</b></span>`).join('');
 
       const dayMap = new Map();
-      active.forEach(r => { const iso = toISO(r.date); if (!iso) return; if (!dayMap.has(iso)) dayMap.set(iso, { iso, label: r.date, c: 0 }); dayMap.get(iso).c++; });
-      let days = Array.from(dayMap.values()).sort((a,b) => a.iso.localeCompare(b.iso));
+      active.forEach(r => {
+        const iso = toISO(r.date);
+        if (!iso) return;
+        if (!dayMap.has(iso)) dayMap.set(iso, { iso, label: r.date, issued: 0, installed: 0 });
+        const e = dayMap.get(iso);
+        e.issued++;
+        if (r.status === "Installed") e.installed++;
+      });
+      let days = Array.from(dayMap.values()).sort((a, b) => a.iso.localeCompare(b.iso));
       if ($('dashMonthFilter').value === "ALL" && days.length > 25) days = days.slice(-25);
+
       if (comboInst) comboInst.destroy();
       comboInst = new Chart($('dayWiseComboChart').getContext('2d'), {
         type: 'bar',
         data: {
           labels: days.map(d => d.label),
-          datasets: [{
-            label: 'Issued Meters',
-            data: days.map(d => d.c),
-            backgroundColor: '#1d4ed8',
-            borderRadius: 6,
-            datalabels: {
-              anchor: 'end',
-              align: 'top',
-              color: '#1e3a8a',
-              font: { size: 10, weight: 'bold' },
-              formatter: v => v > 0 ? v : ''
+          datasets: [
+            {
+              label: 'Installed',
+              data: days.map(d => d.installed),
+              backgroundColor: '#16a34a',
+              borderRadius: { bottomLeft: 4, bottomRight: 4 },
+              datalabels: {
+                color: '#fff',
+                font: { size: 9, weight: 'bold' },
+                formatter: v => v > 0 ? v : ''
+              }
+            },
+            {
+              label: 'Pending',
+              data: days.map(d => d.issued - d.installed),
+              backgroundColor: '#1d4ed8',
+              borderRadius: { topLeft: 4, topRight: 4 },
+              datalabels: {
+                color: '#fff',
+                font: { size: 9, weight: 'bold' },
+                formatter: v => v > 0 ? v : ''
+              }
             }
-          }]
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: { padding: { top: 18 } },
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10, weight: 'bold' } } },
+            tooltip: {
+              callbacks: {
+                afterBody: items => {
+                  const idx = items[0].dataIndex;
+                  return `Total Issued: ${days[idx].issued}`;
+                }
+              }
+            }
+          },
           scales: {
-            x: { ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
-            y: { beginAtZero: true, ticks: { precision: 0 } }
+            x: { stacked: true, ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
           }
         }
       });
@@ -1219,6 +1261,7 @@
     document.querySelectorAll('.ws-btn').forEach(b => b.addEventListener('click', () => switchWs(b.dataset.ws)));
 
     $('dashMonthFilter').addEventListener('change', renderDashboard);
+    $('dashDivFilter').addEventListener('change', renderDashboard);
     $('refreshDashBtn').addEventListener('click', () => loadDashboard(false));
     $('myStatusFilter').addEventListener('change', () => renderMyMeters(getMonthRecs()));
     document.querySelectorAll('.dtab-btn').forEach(b => b.addEventListener('click', () => {
